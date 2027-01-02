@@ -706,8 +706,8 @@
         "path": "core/foundation",
         "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
         "version": "2.0.0",
-        "sha256": "d73f22c1d6a1fbb28a47c8cc7baca7687a6ca20075245d63279b483d496300ca",
-        "sha1": "ce96735a6d1978d422c53349c95e3c091cb42647",
+        "sha256": "1a95b87b0563aec93fb0fc2e44314514374a3538fee9d38d9246b4e0962abf52",
+        "sha1": "09ba8f903930cf8ad55d509cd475a222a21500af",
         "license": "MIT",
         "requires": {
             "axiomasoft/packman": "^0.1",
@@ -730,7 +730,7 @@
             "php": ">=8.5 <8.7",
             "psr/clock": "^1.0"
         },
-        "bytes": 391298
+        "bytes": 391948
     },
     "flexcms/identity": {
         "url": "https://github.com/axiomasoft/flexcms.git",
@@ -847,8 +847,8 @@
         "path": "core/operations",
         "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
         "version": "2.0.0",
-        "sha256": "c343957983bc61d0f20d20f1c47246569101fb62dacb6834a2f5404cda4da0fc",
-        "sha1": "87d67b06f883cb892a2ae102e70875eccdf329cb",
+        "sha256": "b41560a6a10a0f7a5c7ea5df912b7748e0a6cb8f47401e48e957bdaeacf95b3d",
+        "sha1": "d88be406d6cdced21365fcf77d70a4d40f1d7b8e",
         "license": "MIT",
         "requires": {
             "axiomasoft/packman": "^0.1",
@@ -872,15 +872,15 @@
             "psr/clock": "^1.0",
             "symfony/http-kernel": "^7.2|^8.0"
         },
-        "bytes": 238248
+        "bytes": 238547
     },
     "flexcms/outbox": {
         "url": "https://github.com/axiomasoft/flexcms.git",
         "path": "core/outbox",
         "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
         "version": "2.0.0",
-        "sha256": "07cc808e4c75f57509341ba48d41ededbda2a115cc1386d7993ebdf4a5705762",
-        "sha1": "9186c1ebff5121a3b37858b8093d3d9cf8ce6aef",
+        "sha256": "cdadfab9b923cfb50a15c48fa3a78e0b0d0861b0b142a1895d75e701780edd28",
+        "sha1": "55059a203f4be1997b1968776c7519bfc280f350",
         "license": "MIT",
         "requires": {
             "ext-hash": "*",
@@ -891,7 +891,7 @@
             "illuminate/database": "^13.0",
             "php": ">=8.5 <8.7"
         },
-        "bytes": 91137
+        "bytes": 91159
     },
     "flexcms/panels": {
         "url": "https://github.com/axiomasoft/flexcms.git",

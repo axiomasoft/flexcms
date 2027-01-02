@@ -14,7 +14,12 @@ final readonly class SubmissionReceived
 {
     public function __construct(
         public string $submissionId,
+        public string $formId,
         public string $formHandle,
+        public string $submittedAt,
+        public string $actorKind = 'guest',
+        public string $actorId = 'guest',
+        public ?string $restoreEpoch = null,
     ) {}
 }
 ```
@@ -22,7 +27,12 @@ final readonly class SubmissionReceived
 2. Опубликуйте его через [EventOutbox](../../core/foundation/src/Messaging/EventOutbox.php) в той же транзакции и на том же подключении, что и запись. Версию, область, контекст и контрольную сумму добавит ядро.
 
 ```php
-$this->outbox->publish($connection, $scope, new SubmissionReceived($id, $form->handle), eventId: $id);
+$this->outbox->publish(
+    $connection,
+    $scope,
+    new SubmissionReceived($id, $form->id, $form->handle, $submittedAtIso),
+    eventId: $id,
+);
 ```
 
    Передайте `stream`, только если события одной записи нужно доставлять по порядку. Неудачное событие потока задерживает следующие. Внедряйте `EventOutbox` как обязательную зависимость. При `?EventOutbox $outbox = null` пропавшая привязка останется незамеченной, и события исчезнут без ошибки.

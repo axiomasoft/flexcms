@@ -21,9 +21,9 @@ final readonly class ListPagesOperation
 
 ```php
 #[StoredEvent('forms.submission.received')]
-final readonly class SubmissionReceived { public function __construct(public string $submissionId, public string $formHandle) {} }
+final readonly class SubmissionReceived { public function __construct(public string $submissionId, public string $formId, public string $formHandle, public string $submittedAt, public string $actorKind = 'guest', public string $actorId = 'guest', public ?string $restoreEpoch = null) {} }
 
-$this->outbox->publish($connection, $scope, new SubmissionReceived($id, $handle));
+$this->outbox->publish($connection, $scope, new SubmissionReceived($id, $formId, $handle, $submittedAtIso));
 
 public function handle(ExecutionContext $context, SubmissionReceived $event): void
 ```

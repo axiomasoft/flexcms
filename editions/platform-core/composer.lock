@@ -2835,9 +2835,9 @@
             "description": "Flex application foundation \u2014 tenant context, settings, audit and messaging on Packman modules and schema.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/d73f22c1d6a1fbb28a47c8cc7baca7687a6ca20075245d63279b483d496300ca.zip",
+                "url": "file:///dist/1a95b87b0563aec93fb0fc2e44314514374a3538fee9d38d9246b4e0962abf52.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "ce96735a6d1978d422c53349c95e3c091cb42647"
+                "shasum": "09ba8f903930cf8ad55d509cd475a222a21500af"
             },
             "extra": {
                 "laravel": {
@@ -3001,9 +3001,9 @@
             "description": "Opt-in module operation dispatch, trusted context contracts and OpenAPI projection for Laravel.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/c343957983bc61d0f20d20f1c47246569101fb62dacb6834a2f5404cda4da0fc.zip",
+                "url": "file:///dist/b41560a6a10a0f7a5c7ea5df912b7748e0a6cb8f47401e48e957bdaeacf95b3d.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "87d67b06f883cb892a2ae102e70875eccdf329cb"
+                "shasum": "d88be406d6cdced21365fcf77d70a4d40f1d7b8e"
             },
             "extra": {
                 "branch-alias": {
@@ -3099,9 +3099,9 @@
             "description": "Product-neutral dual-mode transactional outbox (classic sys_outbox_events/receipts and partitioned PG with Dirty-Set coordinator, fenced consumer, and 3-phase remote custody intent worker).",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/07cc808e4c75f57509341ba48d41ededbda2a115cc1386d7993ebdf4a5705762.zip",
+                "url": "file:///dist/cdadfab9b923cfb50a15c48fa3a78e0b0d0861b0b142a1895d75e701780edd28.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "9186c1ebff5121a3b37858b8093d3d9cf8ce6aef"
+                "shasum": "55059a203f4be1997b1968776c7519bfc280f350"
             },
             "extra": {
                 "flexcms": {
