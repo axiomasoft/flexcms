@@ -89,6 +89,7 @@ use Flex\Publication\PublishRelease;
 use Flex\Publication\Queries\ResolvePage;
 use Flex\Publication\Scheduling\ScheduledReleaseHandler;
 use Flex\Publication\Scheduling\ScheduledReleasePlanner;
+use Flex\Render\Data\BlockRegistry;
 use Flex\Setup\SetupPhysicalBindingVerifier;
 use Flex\Workflow\Approvals\ApprovalBatchRepository;
 use Illuminate\Database\Events\QueryExecuted;
@@ -2029,5 +2030,102 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         $affectedIds = array_column($cand3->impact->affectedPages, 'nodeId');
         self::assertContains($first, $affectedIds);
         self::assertContains($second, $affectedIds);
+    }
+
+    public function test_audit_seo_operation_reads_manifest_documents_in_constant_sql_count(): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $staff = $this->grantPublisherStaff();
+        $manager = $this->app->make(PublicationManager::class);
+        $audit = $this->app->make(AuditSeoOperation::class);
+
+        $first = $this->createPageWithHeading($scope, $staff, 'seo-p1', 'Заголовок 1', 'seo-p1-1');
+        $manager->publishChanges($scope, $staff, new ChangeSet(null, [$first => ['ru' => 1]], release: 'r1', canonicalDomain: 'main.example.test'), 'seo-r1');
+
+        DB::connection()->flushQueryLog();
+        DB::enableQueryLog();
+        $res1 = $audit->handle($scope);
+        $sql1 = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        self::assertSame(1, $res1['pagesAudited']);
+        self::assertSame(1, $res1['issuesCount']); // missing_description
+        self::assertSame('missing_description', $res1['issues'][0]['code']);
+
+        $revisions = [$first => ['ru' => 1]];
+        for ($i = 2; $i <= 12; $i++) {
+            $slug = 'seo-p'.$i;
+            $node = $this->createPageWithHeading($scope, $staff, $slug, 'Заголовок '.$i, $slug.'-1');
+            $revisions[$node] = ['ru' => 1];
+        }
+        $manager->publishChanges($scope, $staff, new ChangeSet(1, $revisions, release: 'r1', canonicalDomain: 'main.example.test'), 'seo-r2');
+
+        DB::connection()->flushQueryLog();
+        DB::enableQueryLog();
+        $res12 = $audit->handle($scope);
+        $sql12 = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        self::assertSame(12, $res12['pagesAudited']);
+        self::assertSame(12, $res12['issuesCount']);
+        self::assertSame($sql1, $sql12);
+        self::assertLessThanOrEqual(6, $sql12);
+    }
+
+    public function test_cold_resolve_page_reads_shared_sections_in_constant_sql_count(): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $staff = $this->grantPublisherStaff();
+        $manager = $this->app->make(PublicationManager::class);
+        $save = $this->app->make(SaveDraft::class);
+        $seal = $this->app->make(SealRevision::class);
+        $documents = new DocumentManager(DB::connection());
+
+        $createSection = static function (string $handle, string $heading) use ($documents, $scope, $save, $seal, $staff): string {
+            $documents->create($scope, $handle, NodeKind::Section, 'ru', $handle, $handle);
+            $initial = new DraftDocument(1, 1, NodeKind::Section, new DocumentKey($scope, $handle, 'ru'), 0, null, new SectionBody(['heading' => $heading, 'text' => 'Body']));
+            $draft = $save->handle($scope, $staff, new DraftPatch($handle, 'ru', 0, 'r1', 'seed-'.$handle, []), $initial);
+            $seal->handle($scope, $staff, new SealRequest($handle, 'ru', $draft->version));
+
+            return $handle;
+        };
+
+        $sec1 = $createSection('cold-sec-1', 'Section 1');
+        $page = $this->createPageWithHeading($scope, $staff, 'cold-page', 'Home', 'cold-page-1');
+        $manager->publishChanges($scope, $staff, new ChangeSet(null, [$page => ['ru' => 1], $sec1 => ['ru' => 1]], release: 'r1', canonicalDomain: 'main.example.test'), 'cold-r1');
+
+        $resolver1 = new ResolvePage(
+            releases: $this->app->make(ReleaseRepository::class),
+            authorizer: $this->app->make(PublicationAuthorizer::class),
+            documentRows: $this->app->make(DocumentRepository::class),
+            registry: $this->app->make(BlockRegistry::class),
+        );
+        DB::connection()->flushQueryLog();
+        DB::enableQueryLog();
+        $view1 = $resolver1->handle($scope, null, new PageRequest('/cold-page', 'main.example.test'));
+        $sql1 = count(DB::getQueryLog());
+        DB::disableQueryLog();
+        self::assertSame(200, $view1->status);
+
+        $revisions = [$page => ['ru' => 1], $sec1 => ['ru' => 1]];
+        for ($i = 2; $i <= 8; $i++) {
+            $sec = $createSection('cold-sec-'.$i, 'Section '.$i);
+            $revisions[$sec] = ['ru' => 1];
+        }
+        $manager->publishChanges($scope, $staff, new ChangeSet(1, $revisions, release: 'r1', canonicalDomain: 'main.example.test'), 'cold-r2');
+
+        $resolver8 = new ResolvePage(
+            releases: $this->app->make(ReleaseRepository::class),
+            authorizer: $this->app->make(PublicationAuthorizer::class),
+            documentRows: $this->app->make(DocumentRepository::class),
+            registry: $this->app->make(BlockRegistry::class),
+        );
+        DB::connection()->flushQueryLog();
+        DB::enableQueryLog();
+        $view8 = $resolver8->handle($scope, null, new PageRequest('/cold-page', 'main.example.test'));
+        $sql8 = count(DB::getQueryLog());
+        DB::disableQueryLog();
+        self::assertSame(200, $view8->status);
+        self::assertSame($sql1, $sql8);
     }
 }
