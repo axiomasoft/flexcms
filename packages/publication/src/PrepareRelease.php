@@ -83,8 +83,9 @@ class PrepareRelease
         int $ttlSeconds = 600,
         bool $prepareImages = false,
     ): ReleaseCandidate {
-        $principal = $this->authorizer->assertAllowed($scope, $viewer, 'publish');
-        $permVersion = $this->authorizer->snapshotPermissionVersion($scope, $viewer, 'publish');
+        $auth = $this->authorizer->lockAndVerify($scope, $viewer, 'publish');
+        $principal = $auth['principal'];
+        $permVersion = $auth['permissionVersion'];
 
         $head = $this->releases->head($scope);
         if ($head->releaseNo !== $changeSet->baseReleaseNo) {
@@ -133,20 +134,25 @@ class PrepareRelease
         $afterRevs = $revisions->after;
 
         $explicitRevisionObjects = [];
+        $checkedDocumentKeys = [];
         foreach ($changeSet->withdrawals as $nodeId => $locales) {
             foreach ($locales as $locale => $_expected) {
-                $explicitRevisionObjects[] = $beforeRevs[$nodeId][$locale];
+                $rev = $beforeRevs[$nodeId][$locale];
+                $explicitRevisionObjects[] = $rev;
+                $checkedDocumentKeys["{$rev->key->document->nodeId}|{$rev->key->document->locale}|{$rev->key->revision}"] = true;
             }
         }
         foreach ($explicitRevisionsMap as $nodeId => $locales) {
             foreach ($locales as $locale => $_revNum) {
                 if (isset($afterRevs[$nodeId][$locale])) {
-                    $explicitRevisionObjects[] = $afterRevs[$nodeId][$locale];
+                    $rev = $afterRevs[$nodeId][$locale];
+                    $explicitRevisionObjects[] = $rev;
+                    $checkedDocumentKeys["{$rev->key->document->nodeId}|{$rev->key->document->locale}|{$rev->key->revision}"] = true;
                 }
             }
         }
         if ($explicitRevisionObjects !== []) {
-            $this->authorizer->assertDocumentsAllowed($scope, $viewer, $explicitRevisionObjects, 'publish');
+            $this->authorizer->assertDocumentsAllowed($scope, $viewer, $explicitRevisionObjects, 'publish', checkPublicationRight: false);
         }
 
         $revisionHashes = [];
@@ -215,11 +221,16 @@ class PrepareRelease
             $apNode = (string) ($ap['nodeId'] ?? '');
             $apLocale = (string) ($ap['locale'] ?? '');
             if (isset($afterRevs[$apNode][$apLocale])) {
-                $affectedRevObjects[] = $afterRevs[$apNode][$apLocale];
+                $rev = $afterRevs[$apNode][$apLocale];
+                $key = "{$rev->key->document->nodeId}|{$rev->key->document->locale}|{$rev->key->revision}";
+                if (! isset($checkedDocumentKeys[$key])) {
+                    $affectedRevObjects[] = $rev;
+                    $checkedDocumentKeys[$key] = true;
+                }
             }
         }
         if ($affectedRevObjects !== []) {
-            $this->authorizer->assertDocumentsAllowed($scope, $viewer, $affectedRevObjects, 'publish');
+            $this->authorizer->assertDocumentsAllowed($scope, $viewer, $affectedRevObjects, 'publish', checkPublicationRight: false);
         }
 
         $canonicalDomain = $changeSet->canonicalDomain ?? $this->defaults->canonicalDomain($scope, $activeManifest);

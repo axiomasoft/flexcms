@@ -344,7 +344,7 @@ class PublishRelease
         if ($input->purpose !== 'extension_fallback') {
             $changes = self::changedRevisions($comparison, $input);
             if ($changes !== []) {
-                $this->authorizer->assertDocumentsAllowed($scope, $viewer, $changes);
+                $this->authorizer->assertDocumentsAllowed($scope, $viewer, $changes, checkPublicationRight: false);
             }
         }
 
@@ -367,7 +367,7 @@ class PublishRelease
             }
         }
         if ($inherited !== []) {
-            $this->authorizer->assertDocumentsAllowed($scope, $viewer, $inherited);
+            $this->authorizer->assertDocumentsAllowed($scope, $viewer, $inherited, checkPublicationRight: false);
         }
     }
 
