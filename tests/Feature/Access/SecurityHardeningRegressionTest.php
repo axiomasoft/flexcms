@@ -16,6 +16,7 @@ use Flex\Forms\Events\DeliverFormSubmissionConsumer;
 use Flex\Forms\Events\SubmissionReceived;
 use Flex\Forms\Exceptions\FormException;
 use Flex\Forms\FormsRepository;
+use Flex\Forms\Data\FormEntry;
 use Flex\Forms\Operations\SubmitFormOperation;
 use Flex\Forms\SubmissionRateLimiter;
 use Flex\Foundation\Context\ConfiguredInstallation;
@@ -345,24 +346,24 @@ final class SecurityHardeningRegressionTest extends TestCase
 
         // Invalid select option rejected with 422
         try {
-            $op->handle($ctx, $opCtx, 'lead', [
+            $op->handle($ctx, $opCtx, new FormEntry('lead', [
                 'email' => 'alice@example.com',
                 'seats' => 5,
                 'plan' => 'enterprise',
                 'consent' => true,
-            ], 'op-invalid-1', hash('sha256', '1.2.3.4'));
+            ], 'op-invalid-1', hash('sha256', '1.2.3.4')));
             self::fail('Expected invalid select option to throw FormException.');
         } catch (FormException $e) {
             self::assertSame(422, $e->httpStatus);
         }
 
         // Valid typed submission queues async Outbox event once
-        $result = $op->handle($ctx, $opCtx, 'lead', [
+        $result = $op->handle($ctx, $opCtx, new FormEntry('lead', [
             'email' => 'alice@example.com',
             'seats' => 5,
             'plan' => 'pro',
             'consent' => true,
-        ], 'op-valid-1', hash('sha256', '1.2.3.4'));
+        ], 'op-valid-1', hash('sha256', '1.2.3.4')));
 
         self::assertFalse($result->replayed);
         self::assertCount(1, $queued);
@@ -384,7 +385,7 @@ final class SecurityHardeningRegressionTest extends TestCase
             webhookEvent: 'forms.ssrf',
         );
 
-        $ssrfResult = $op->handle($ctx, $opCtx, 'ssrf_form', ['name' => 'Mallory'], 'op-ssrf-1', hash('sha256', '5.6.7.8'));
+        $ssrfResult = $op->handle($ctx, $opCtx, new FormEntry('ssrf_form', ['name' => 'Mallory'], 'op-ssrf-1', hash('sha256', '5.6.7.8')));
         $consumer = new DeliverFormSubmissionConsumer(
             forms: $repo,
             webhookSigner: $signer,

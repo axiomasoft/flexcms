@@ -7,6 +7,7 @@ namespace Flex\Forms;
 use Closure;
 use DateTimeImmutable;
 use Flex\Forms\Data\FormDefinition;
+use Flex\Forms\Data\FormEntry;
 use Flex\Forms\Data\SubmissionResult;
 use Flex\Forms\Operations\SubmitFormOperation;
 use Flex\Forms\Retention\RetentionPruner;
@@ -57,23 +58,9 @@ final readonly class FormManager
         return $this->repository->listForms($scope);
     }
 
-    /** @param array<string, mixed> $payload */
-    public function submit(
-        ExecutionContext $scope,
-        OperationContext $opCtx,
-        string $handle,
-        array $payload,
-        ?string $idempotencyKey,
-        string $senderHash,
-    ): SubmissionResult {
-        return $this->submitOperation->handle(
-            scope: $scope,
-            opCtx: $opCtx,
-            handle: $handle,
-            payload: $payload,
-            idempotencyKey: $idempotencyKey,
-            senderHash: $senderHash,
-        );
+    public function submit(ExecutionContext $scope, OperationContext $opCtx, FormEntry $entry): SubmissionResult
+    {
+        return $this->submitOperation->handle(scope: $scope, opCtx: $opCtx, entry: $entry);
     }
 
     /** @return list<\stdClass> */

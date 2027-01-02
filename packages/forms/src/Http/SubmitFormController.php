@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Forms\Http;
 
+use Flex\Forms\Data\FormEntry;
 use Flex\Forms\Exceptions\FormException;
 use Flex\Forms\Operations\SubmitFormOperation;
 use Flex\Foundation\Context\ExecutionContext;
@@ -54,10 +55,12 @@ final readonly class SubmitFormController
             $result = $this->operation->handle(
                 scope: $ctx,
                 opCtx: $opCtx,
-                handle: $handle,
-                payload: $payload,
-                idempotencyKey: is_string($idempotencyKey) ? $idempotencyKey : null,
-                senderHash: $senderHash,
+                entry: new FormEntry(
+                    handle: $handle,
+                    payload: $payload,
+                    idempotencyKey: is_string($idempotencyKey) ? $idempotencyKey : null,
+                    senderHash: $senderHash,
+                ),
             );
 
             return new JsonResponse(

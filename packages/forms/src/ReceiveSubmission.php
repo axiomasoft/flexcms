@@ -9,6 +9,7 @@ use Flex\Access\GuestPrincipal;
 use Flex\Forms\Data\ContactInput;
 use Flex\Forms\Data\ContactPermit;
 use Flex\Forms\Data\FormDefinition;
+use Flex\Forms\Data\FormEntry;
 use Flex\Forms\Data\FormsOptions;
 use Flex\Forms\Data\SubmissionResult;
 use Flex\Forms\Exceptions\FormException;
@@ -75,10 +76,12 @@ final readonly class ReceiveSubmission
                 locale: $site->locale,
                 channel: 'web',
             ),
-            handle: $permit->form,
-            payload: ['text' => $input->text, 'reply' => $input->reply],
-            idempotencyKey: $permit->key,
-            senderHash: $permit->sender,
+            entry: new FormEntry(
+                handle: $permit->form,
+                payload: ['text' => $input->text, 'reply' => $input->reply],
+                idempotencyKey: $permit->key,
+                senderHash: $permit->sender,
+            ),
             // Keep the release head locked until the submission and its outbox event commit.
             beforePersist: function () use ($site, $permit): void {
                 $this->published->lockCurrent($site, $permit);

@@ -19,6 +19,7 @@ use Flex\Content\SaveDraft;
 use Flex\Content\SealRequest;
 use Flex\Content\SealRevision;
 use Flex\Forms\FormsRepository;
+use Flex\Forms\Data\FormEntry;
 use Flex\Forms\Operations\SubmitFormOperation;
 use Flex\Foundation\Config\Data\CoreOptions;
 use Flex\Foundation\Context\ConfiguredInstallation;
@@ -494,7 +495,7 @@ final class AssembledOutboxDeliveryTest extends AssembledAppTestCase
         $payload = ['email' => 'guest@example.test', 'message' => 'Hello via outbox'];
 
         // Submission commits row + outbox event atomically; no notification exists yet.
-        $res = $submit->handle($scope, $opCtx, 'contact', $payload, 't04-form-1', $senderHash);
+        $res = $submit->handle($scope, $opCtx, new FormEntry('contact', $payload, 't04-form-1', $senderHash));
         self::assertFalse($res->replayed);
         self::assertSame($res->submissionId, $res->outboxEventId);
         self::assertSame(1, DB::table('frm_submissions')->count());
@@ -502,7 +503,7 @@ final class AssembledOutboxDeliveryTest extends AssembledAppTestCase
         self::assertSame(0, DB::table('ntf_notifications')->count());
 
         // Replay does not insert a second outbox row.
-        $replay = $submit->handle($scope, $opCtx, 'contact', $payload, 't04-form-1', $senderHash);
+        $replay = $submit->handle($scope, $opCtx, new FormEntry('contact', $payload, 't04-form-1', $senderHash));
         self::assertTrue($replay->replayed);
         self::assertSame(1, DB::table('sys_outbox_events')->where('event_type', 'forms.submission.received')->count());
 
