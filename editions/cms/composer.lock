@@ -2769,9 +2769,9 @@
             "description": "Flex application foundation \u2014 tenant context, settings, audit and messaging on Packman modules and schema.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/220ee6fda8dc59f1853f096e544361e6a6c955280e3d7107862967f89d81fcc6.zip",
+                "url": "file:///dist/93778074de7d3599dbd32b75a068353e111e23c729c9b0434971b5211240b013.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "544214df97818444f3de9933a97a3c8d04c7870d"
+                "shasum": "6b4d36f3f8413760576302b067bbe9f089335ec6"
             },
             "extra": {
                 "laravel": {
@@ -3005,9 +3005,9 @@
             "description": "Opt-in module operation dispatch, trusted context contracts and OpenAPI projection for Laravel.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/43a7c4324b6fe02989784509d139e0976215aab65001b14c231d4f362337f25f.zip",
+                "url": "file:///dist/04de87a05eccef927d555c78ce43f29d42b5faf9d16b8f074b65abb01943c57f.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "71d538bb520c6cad5f4a3b3932dd83a3933439a2"
+                "shasum": "81148aae421c4ae8e8973a927b45d6058b5c5231"
             },
             "extra": {
                 "branch-alias": {
@@ -3344,9 +3344,9 @@
             "description": "Guarded tool runtime for Flex operations: schemas, contract hash and MCP projection.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/21ef1e9cc2e88b22fb09822352d2ec09ee44984869db34b0a56a2bd1bd77f9a4.zip",
+                "url": "file:///dist/0aa33627a772e4e8625dbef044700defd6b8c9b5f1f4595f3267c77eb6fcd76c.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "0e57d903f681004eff2abdd99708ab23de75bcaf"
+                "shasum": "5dd2342aa49c20ad9659815ec7edcf7296ae6edd"
             },
             "extra": {
                 "branch-alias": {

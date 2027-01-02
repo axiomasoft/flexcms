@@ -73,7 +73,7 @@ $result = $runner->runQueueJob($payload, $currentRestoreEpoch, $purpose, $work);
 | [`tenant/2026_12_31_010050_add_sys_settings_lookup_indexes.php`](../../core/foundation/database/migrations/tenant/2026_12_31_010050_add_sys_settings_lookup_indexes.php) | — |
 
 <details>
-<summary>Связанные тесты (116)</summary>
+<summary>Связанные тесты (118)</summary>
 
 - [`tests/Acceptance/EcosystemUnificationAcceptanceTest.php`](../../tests/Acceptance/EcosystemUnificationAcceptanceTest.php)
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)
@@ -143,6 +143,7 @@ $result = $runner->runQueueJob($payload, $currentRestoreEpoch, $purpose, $work);
 - [`tests/Feature/Tools/AssembledApprovalBatchExecutionTest.php`](../../tests/Feature/Tools/AssembledApprovalBatchExecutionTest.php)
 - [`tests/Feature/Tools/AssembledMcpHttpAuthTest.php`](../../tests/Feature/Tools/AssembledMcpHttpAuthTest.php)
 - [`tests/Feature/Tools/CmsMcpAndCliTest.php`](../../tests/Feature/Tools/CmsMcpAndCliTest.php)
+- [`tests/Feature/Tools/TypedDeclaredToolTest.php`](../../tests/Feature/Tools/TypedDeclaredToolTest.php)
 - [`tests/Unit/Chat/SiteChatContextTest.php`](../../tests/Unit/Chat/SiteChatContextTest.php)
 - [`tests/Unit/Content/BlueprintsAndTypeGenTest.php`](../../tests/Unit/Content/BlueprintsAndTypeGenTest.php)
 - [`tests/Unit/Content/CollectReferencesTest.php`](../../tests/Unit/Content/CollectReferencesTest.php)
@@ -178,6 +179,7 @@ $result = $runner->runQueueJob($payload, $currentRestoreEpoch, $purpose, $work);
 - [`tests/Unit/Core/Search/SearchBatchHydrationAndSqlTest.php`](../../tests/Unit/Core/Search/SearchBatchHydrationAndSqlTest.php)
 - [`tests/Unit/Core/Tenancy/TenancyConfigurationTest.php`](../../tests/Unit/Core/Tenancy/TenancyConfigurationTest.php)
 - [`tests/Unit/Core/Tools/McpHardeningTest.php`](../../tests/Unit/Core/Tools/McpHardeningTest.php)
+- [`tests/Unit/Core/Webhooks/WebhookOperationTypedTest.php`](../../tests/Unit/Core/Webhooks/WebhookOperationTypedTest.php)
 - [`tests/Unit/Extensions/HandlerPolicyTest.php`](../../tests/Unit/Extensions/HandlerPolicyTest.php)
 - [`tests/Unit/Forms/PresentFormTest.php`](../../tests/Unit/Forms/PresentFormTest.php)
 - [`tests/Unit/Media/MediaSecurityUploadTest.php`](../../tests/Unit/Media/MediaSecurityUploadTest.php)

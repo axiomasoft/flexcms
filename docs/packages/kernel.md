@@ -48,7 +48,7 @@ $kopeks = $price->minorUnits(); // 1990
 Миграций в пакете нет.
 
 <details>
-<summary>Связанные тесты (49)</summary>
+<summary>Связанные тесты (51)</summary>
 
 - [`tests/Acceptance/EcosystemUnificationAcceptanceTest.php`](../../tests/Acceptance/EcosystemUnificationAcceptanceTest.php)
 - [`tests/Arch/OctaneSafetyArchTest.php`](../../tests/Arch/OctaneSafetyArchTest.php)
@@ -62,6 +62,7 @@ $kopeks = $price->minorUnits(); // 1990
 - [`tests/Feature/Core/PartitionedOutboxAndIntentPg17Test.php`](../../tests/Feature/Core/PartitionedOutboxAndIntentPg17Test.php)
 - [`tests/Feature/Core/WireCommandStorePg17Test.php`](../../tests/Feature/Core/WireCommandStorePg17Test.php)
 - [`tests/Feature/Modules/AssembledModuleStateTest.php`](../../tests/Feature/Modules/AssembledModuleStateTest.php)
+- [`tests/Feature/Tools/TypedDeclaredToolTest.php`](../../tests/Feature/Tools/TypedDeclaredToolTest.php)
 - [`tests/Unit/Core/AdminKit/AdminAssetRegistryMemoTest.php`](../../tests/Unit/Core/AdminKit/AdminAssetRegistryMemoTest.php)
 - [`tests/Unit/Core/ConfigurationTest.php`](../../tests/Unit/Core/ConfigurationTest.php)
 - [`tests/Unit/Core/CorePackagesSmokeTest.php`](../../tests/Unit/Core/CorePackagesSmokeTest.php)
@@ -98,6 +99,7 @@ $kopeks = $price->minorUnits(); // 1990
 - [`tests/Unit/Core/Runtime/TopologyPolicyTest.php`](../../tests/Unit/Core/Runtime/TopologyPolicyTest.php)
 - [`tests/Unit/Core/Runtime/WorkerStateRegistryTest.php`](../../tests/Unit/Core/Runtime/WorkerStateRegistryTest.php)
 - [`tests/Unit/Core/Tenancy/IdTokenVerifierAndJwksKeySetTest.php`](../../tests/Unit/Core/Tenancy/IdTokenVerifierAndJwksKeySetTest.php)
+- [`tests/Unit/Core/Webhooks/WebhookOperationTypedTest.php`](../../tests/Unit/Core/Webhooks/WebhookOperationTypedTest.php)
 - [`tests/Unit/Core/Wire/WireProtocolAndSigningTest.php`](../../tests/Unit/Core/Wire/WireProtocolAndSigningTest.php)
 
 </details>

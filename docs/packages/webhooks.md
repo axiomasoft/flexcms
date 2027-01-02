@@ -51,12 +51,13 @@ $permitted = $policy->allows($scope, $destination);
 | [`tenant/2026_12_31_060040_scope_sys_api_webhook_subscriptions.php`](../../core/webhooks/database/migrations/tenant/2026_12_31_060040_scope_sys_api_webhook_subscriptions.php) | — |
 
 <details>
-<summary>Связанные тесты (5)</summary>
+<summary>Связанные тесты (6)</summary>
 
 - [`tests/Feature/Access/SecurityHardeningRegressionTest.php`](../../tests/Feature/Access/SecurityHardeningRegressionTest.php)
 - [`tests/Feature/Core/WebhooksHardeningPg17Test.php`](../../tests/Feature/Core/WebhooksHardeningPg17Test.php)
 - [`tests/Feature/Forms/FormIdempotencyAndRetentionTest.php`](../../tests/Feature/Forms/FormIdempotencyAndRetentionTest.php)
 - [`tests/Unit/Core/CoreStandardizationTest.php`](../../tests/Unit/Core/CoreStandardizationTest.php)
+- [`tests/Unit/Core/Webhooks/WebhookOperationTypedTest.php`](../../tests/Unit/Core/Webhooks/WebhookOperationTypedTest.php)
 - [`tests/Unit/Core/Webhooks/WebhookSignerAndWireHardeningTest.php`](../../tests/Unit/Core/Webhooks/WebhookSignerAndWireHardeningTest.php)
 
 </details>
