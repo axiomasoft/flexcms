@@ -42,7 +42,7 @@ def check_tests(path, expected, required):
     passed = set()
     files = set()
     for case in ElementTree.parse(path).iter('testcase'):
-        if not len(case) and int(case.attrib['assertions']) > 0:
+        if all(child.tag in ('system-out', 'system-err') for child in case) and int(case.attrib['assertions']) > 0:
             passed.add(case.attrib['classname'] + '::' + case.attrib['name'])
             source = Path(case.attrib['file'])
             files.add(source.relative_to('/repo' if source.is_relative_to('/repo') else Path.cwd()))

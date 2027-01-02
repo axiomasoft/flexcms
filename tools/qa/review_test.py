@@ -23,6 +23,7 @@ class EvidenceTest(unittest.TestCase):
                 owner, name = key.split('::')
                 case = ElementTree.SubElement(suite, 'testcase', name=name, classname=owner,
                                              file='/repo/tests/RunTest.php', assertions='1')
+            ElementTree.SubElement(case, 'system-out').text = 'Built editions/platform-core'
             tree = ElementTree.ElementTree(suite)
             tree.write(path)
             review.check_tests(path, expected, review.REQUIRED)
