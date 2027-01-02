@@ -10,12 +10,29 @@ use Flex\Content\Blueprints\BlueprintTypeGenerator;
 use Flex\Content\Blueprints\Compiler\CompileType;
 use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\Internal\DocumentRows;
+use Flex\Dam\Attachments\Contracts\MediaAttachments;
+use Flex\Dam\Attachments\Laravel\SqlMediaAttachments;
+use Flex\Dam\Contracts\AssetConversionResolver;
 use Flex\Dam\Contracts\AssetPicker;
+use Flex\Dam\Dam\SqlConversionResolver;
+use Flex\Dam\Files\Contracts\MediaLibrary;
+use Flex\Dam\Files\Laravel\SqlMediaLibrary;
+use Flex\Dam\Internal\MediaOperationStore;
+use Flex\Dam\Revocation\TombstoneReplayer;
 use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Time\Laravel\LaravelClock;
 use Flex\Media\Filament\MediaPicker;
 use Flex\Media\Publication\PlacementVisibilityService;
 use Flex\Media\Usage\CmsPlacementUsageProvider;
 use Flex\Media\Usage\PlacementRepository;
+use Flex\Notifications\Delivery\Contracts\DeliveryExecution;
+use Flex\Notifications\Inbox\Contracts\NotificationCenter;
+use Flex\Notifications\Preferences\Contracts\PreferenceRepository;
+use Flex\Notifications\Runtime\Internal\DeliveryCoordinator;
+use Flex\Notifications\Runtime\Internal\DeliveryIntents;
+use Flex\Notifications\Runtime\Internal\DigestWakeupHandler;
+use Flex\Notifications\Runtime\Internal\SettingsPreferenceRepository;
+use Flex\Notifications\Runtime\Internal\SqlNotificationCenter;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Internal\ManifestMemo;
 use Flex\Publication\Internal\ReleaseRows;
@@ -39,6 +56,7 @@ use Illuminate\Foundation\Bootstrap\RegisterProviders;
 use Illuminate\Support\ServiceProvider;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Clock\ClockInterface;
 use RuntimeException;
 use Throwable;
 
@@ -233,6 +251,68 @@ final class EditionCompositionBindingsTest extends TestCase
         } finally {
             (new Filesystem)->deleteDirectory($tempDir);
         }
+
+    public function test_refactored_core_service_dependencies_are_preserved(): void
+    {
+        $app = $this->bootEdition(Edition::Cms);
+
+        $describe = static function (object $instance): array {
+            $deps = [];
+            foreach ((new \ReflectionClass($instance))->getProperties() as $prop) {
+                if ($prop->isStatic()) {
+                    continue;
+                }
+                $val = $prop->getValue($instance);
+                $deps[$prop->getName()] = is_object($val) ? $val::class : get_debug_type($val);
+            }
+
+            return [$instance::class, $deps];
+        };
+
+        $services = [
+            MediaOperationStore::class,
+            MediaAttachments::class,
+            MediaLibrary::class,
+            AssetConversionResolver::class,
+            TombstoneReplayer::class,
+            DeliveryIntents::class,
+            NotificationCenter::class,
+            PreferenceRepository::class,
+            DeliveryExecution::class,
+            DigestWakeupHandler::class,
+            ClockInterface::class,
+        ];
+
+        $snapshot = [];
+        foreach ($services as $id) {
+            $snapshot[$id] = $describe($app->make($id));
+        }
+
+        self::assertSame(MediaOperationStore::class, $snapshot[MediaOperationStore::class][0]);
+        self::assertSame(PostgresConnection::class, $snapshot[MediaOperationStore::class][1]['connection']);
+        self::assertSame(SqlMediaAttachments::class, $snapshot[MediaAttachments::class][0]);
+        self::assertSame(PostgresConnection::class, $snapshot[MediaAttachments::class][1]['connection']);
+        self::assertSame(SqlMediaLibrary::class, $snapshot[MediaLibrary::class][0]);
+        self::assertSame(PostgresConnection::class, $snapshot[MediaLibrary::class][1]['connection']);
+        self::assertSame(SqlConversionResolver::class, $snapshot[AssetConversionResolver::class][0]);
+        self::assertSame(PostgresConnection::class, $snapshot[AssetConversionResolver::class][1]['connection']);
+        self::assertSame(TombstoneReplayer::class, $snapshot[TombstoneReplayer::class][0]);
+        self::assertSame(PostgresConnection::class, $snapshot[TombstoneReplayer::class][1]['connection']);
+        self::assertSame(DeliveryIntents::class, $snapshot[DeliveryIntents::class][0]);
+        self::assertSame(PostgresConnection::class, $snapshot[DeliveryIntents::class][1]['connection']);
+        self::assertSame(SqlNotificationCenter::class, $snapshot[NotificationCenter::class][0]);
+        self::assertSame(PostgresConnection::class, $snapshot[NotificationCenter::class][1]['connection']);
+        self::assertSame(SettingsPreferenceRepository::class, $snapshot[PreferenceRepository::class][0]);
+        self::assertSame(PostgresConnection::class, $snapshot[PreferenceRepository::class][1]['connection']);
+        self::assertSame(DeliveryCoordinator::class, $snapshot[DeliveryExecution::class][0]);
+        self::assertSame(DigestWakeupHandler::class, $snapshot[DigestWakeupHandler::class][0]);
+        self::assertSame(PostgresConnection::class, $snapshot[DigestWakeupHandler::class][1]['connection']);
+        self::assertSame(LaravelClock::class, $snapshot[ClockInterface::class][0]);
+
+        self::assertSame(
+            $app->make(DeliveryCoordinator::class),
+            $app->make(DeliveryExecution::class),
+        );
     }
 
     public function test_doctor_reports_disabled_optional_features_on_cms_edition(): void

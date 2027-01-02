@@ -9,13 +9,11 @@ use Flex\Foundation\Context\Contracts\CurrentWorkScope;
 use Flex\Foundation\Context\Contracts\DataScopeFactory;
 use Flex\Foundation\Context\Contracts\ProviderEffectRecovery;
 use Flex\Foundation\Context\Contracts\ProviderReceiptProjector;
-use Flex\Foundation\Context\Contracts\StoredWorkIssuer;
 use Flex\Foundation\Context\Contracts\StoredWorkRunner;
 use Flex\Foundation\Context\Contracts\TenantContextResolver;
 use Flex\Foundation\Context\ProviderDelivery;
 use Flex\Foundation\Data\Contracts\DataScopeCodec;
 use Flex\Foundation\Foundation\Contracts\ModuleReferences;
-use Flex\Foundation\Settings\Contracts\SettingsRepository;
 use Flex\Notifications\Delivery\Contracts\NotificationChannelDriver;
 use Flex\Notifications\Delivery\Contracts\RecipientResolver;
 use Flex\Notifications\Delivery\Laravel\DeliveryPortBindings;
@@ -34,13 +32,11 @@ use Flex\Notifications\Runtime\Internal\DenyNotificationPolicy;
 use Flex\Notifications\Runtime\Internal\InAppChannelDriver;
 use Flex\Notifications\Runtime\Internal\NotificationModuleReferences;
 use Flex\Notifications\Runtime\Internal\NotificationRetention;
-use Flex\Notifications\Runtime\Internal\NotificationScope;
 use Flex\Notifications\Runtime\Internal\NotificationVisibility;
 use Flex\Notifications\Runtime\Internal\NullRecipientResolver;
 use Flex\Notifications\Runtime\Internal\SettingsPreferenceRepository;
 use Flex\Notifications\Runtime\Internal\SqlNotificationCenter;
 use Illuminate\Container\Container;
-use Illuminate\Contracts\Encryption\StringEncrypter;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\DatabaseManager;
 use Override;
@@ -68,14 +64,7 @@ final class NotificationsBindingsRegistrar implements PackageRegistrar
         $app->tag(InAppChannelDriver::class, 'flex.notifications.channels');
         $app->singleton(RecipientResolver::class, NullRecipientResolver::class);
         $app->scoped(ChannelDrivers::class, static fn (Application $app): ChannelDrivers => new ChannelDrivers(self::channelDrivers($app)));
-        $app->scoped(DeliveryIntents::class, static fn (Application $app): DeliveryIntents => new DeliveryIntents(
-            connection: $app->make(DatabaseManager::class)->connection(),
-            current: $app->make(CurrentWorkScope::class),
-            scopes: $app->make(DataScopeCodec::class),
-            issuer: $app->make(StoredWorkIssuer::class),
-            drivers: $app->make(ChannelDrivers::class),
-            clock: $app->make(ClockInterface::class),
-        ));
+        $app->scoped(DeliveryIntents::class);
         $app->scoped(NotificationRetention::class, static fn (Application $app): NotificationRetention => new NotificationRetention(
             current: $app->make(CurrentWorkScope::class),
             scopes: $app->make(DataScopeFactory::class),
@@ -96,22 +85,10 @@ final class NotificationsBindingsRegistrar implements PackageRegistrar
             tenants: $app->make(TenantContextResolver::class),
             receiptRecovery: static fn (): ProviderEffectRecovery => Container::getInstance()->make(ProviderEffectRecovery::class),
         ));
-        $app->scoped(NotificationCenter::class, static fn (Application $app): SqlNotificationCenter => new SqlNotificationCenter(
-            connection: $app->make(DatabaseManager::class)->connection(),
-            policy: $app->make(NotificationPolicy::class),
-            clock: $app->make(ClockInterface::class),
-            scopes: $app->make(NotificationScope::class),
-            current: $app->make(CurrentWorkScope::class),
-            visibility: $app->make(NotificationVisibility::class),
-            deliveries: $app->make(DeliveryIntents::class),
-            encryption: $app->make(StringEncrypter::class),
-        ));
-        $app->scoped(PreferenceRepository::class, static fn (Application $app): SettingsPreferenceRepository => new SettingsPreferenceRepository(
-            connection: $app->make(DatabaseManager::class)->connection(),
-            settings: $app->make(SettingsRepository::class),
-            scopes: $app->make(NotificationScope::class),
-            current: $app->make(CurrentWorkScope::class),
-        ));
+        $app->scoped(SqlNotificationCenter::class);
+        $app->alias(SqlNotificationCenter::class, NotificationCenter::class);
+        $app->scoped(SettingsPreferenceRepository::class);
+        $app->alias(SettingsPreferenceRepository::class, PreferenceRepository::class);
         $app->scoped(DeliveryCoordinator::class, static fn (Application $app): DeliveryCoordinator => new DeliveryCoordinator(
             deliveries: $app->make(DeliveryStore::class),
             drivers: $app->make(ChannelDrivers::class),

@@ -47,9 +47,7 @@ final class WakeupBindingsRegistrar implements PackageRegistrar
 
         Configuration::bind($app, 'flex-scheduler', SchedulerOptions::class, SchedulerOptions::fromArray(...));
 
-        if (! $app->bound(ClockInterface::class)) {
-            $app->singleton(ClockInterface::class, static fn (): SystemClock => new SystemClock);
-        }
+        $app->singletonIf(ClockInterface::class, SystemClock::class);
 
         $app->singleton(
             WakeupHandlerRegistry::class,

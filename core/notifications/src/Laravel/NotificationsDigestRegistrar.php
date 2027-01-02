@@ -14,8 +14,6 @@ use Flex\Foundation\Scheduling\Contracts\WakeupScheduler;
 use Flex\Foundation\Scheduling\Data\WakeupHandlerDefinition;
 use Flex\Notifications\Digest\Contracts\DigestBuilder;
 use Flex\Notifications\Internal\NotificationsOptions;
-use Flex\Notifications\Preferences\Contracts\PreferenceRepository;
-use Flex\Notifications\Runtime\Internal\DeliveryIntents;
 use Flex\Notifications\Runtime\Internal\DigestTick;
 use Flex\Notifications\Runtime\Internal\DigestWakeupAdapter;
 use Flex\Notifications\Runtime\Internal\DigestWakeupHandler;
@@ -38,14 +36,7 @@ final class NotificationsDigestRegistrar implements PackageRegistrar
     {
         $options = $app->make(NotificationsOptions::class);
 
-        $app->scoped(DigestWakeupHandler::class, static fn (Application $app): DigestWakeupHandler => new DigestWakeupHandler(
-            connection: $app->make(DatabaseManager::class)->connection(),
-            currentScope: $app->make(CurrentWorkScope::class),
-            scopeCodec: $app->make(DataScopeCodec::class),
-            preferences: $app->make(PreferenceRepository::class),
-            deliveries: $app->make(DeliveryIntents::class),
-            digests: $app->make(DigestBuilder::class),
-        ));
+        $app->scoped(DigestWakeupHandler::class);
         $app->singleton(DigestWakeupAdapter::class, static fn (Application $app): DigestWakeupAdapter => new DigestWakeupAdapter(
             // Resolved through the active container at call time: a resident worker replaces it per request, so the
             // scoped handler of the current cycle is used and the registering application is never retained.
