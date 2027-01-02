@@ -35,6 +35,16 @@ final class MediaConfigSection implements ConfigReportSection, ConfigSection
             $config->fail('allowed_mime_types', 'must include at least one MIME type');
         }
 
+        $sweepCron = $config->has('sweep_cron')
+            ? $config->nullableString('sweep_cron')
+            : '*/5 * * * *';
+        if ($sweepCron !== null && preg_match('/\A[0-9*,\/-]+(?:\s+[0-9*,\/-]+){4}\z/', trim($sweepCron)) !== 1) {
+            $config->fail('sweep_cron', 'must be a 5-field cron expression or null');
+            $sweepCron = null;
+        } elseif (is_string($sweepCron)) {
+            $sweepCron = trim($sweepCron);
+        }
+
         return new MediaOptions(
             maxUploadBytes: $config->int('max_upload_bytes', 10_485_760, 1, PHP_INT_MAX - 1),
             limits: new ImageLimits(
@@ -45,6 +55,7 @@ final class MediaConfigSection implements ConfigReportSection, ConfigSection
             purposes: $purposes,
             allowedMimeTypes: $allowed,
             conversionDriverTag: $config->string('conversion_driver_tag', 'flex.media.conversion-drivers'),
+            sweepCron: $sweepCron,
         );
     }
 

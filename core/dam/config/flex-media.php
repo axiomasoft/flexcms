@@ -8,6 +8,8 @@ use Vaulter\Media\Content\ClamAvContentScanner;
 
 return [
     'max_upload_bytes' => 10 * 1024 * 1024,
+    // Set to null when an external cron invokes flex:media:sweep directly.
+    'sweep_cron' => '*/5 * * * *',
     'max_image_pixels' => ImageLimits::MAX_PIXELS,
     'max_dimension' => ImageLimits::MAX_DIMENSION,
     'max_channels' => ImageLimits::MAX_CHANNELS,

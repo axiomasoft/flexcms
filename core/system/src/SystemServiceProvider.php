@@ -69,7 +69,7 @@ final class SystemServiceProvider extends ServiceProvider
         });
         $dispatcher->listen(CommandStarting::class, static function (CommandStarting $event) use ($app): void {
             $command = $event->command ?? '';
-            if (in_array($command, ['flex:approvals:expire', 'flex:extensions:run', 'flex:events:work', 'queue:work', 'queue:listen', 'schedule:run', 'schedule:work'], true)) {
+            if (in_array($command, ['flex:approvals:expire', 'flex:extensions:run', 'flex:events:work', 'flex:scheduler:sweep', 'flex:media:sweep', 'queue:work', 'queue:listen', 'schedule:run', 'schedule:work'], true)) {
                 $app->make(WriteBarrier::class)->assertWritable();
             }
         });
