@@ -82,7 +82,7 @@ $etag = $result->headers['ETag'] ?? null;
 | Нужен пакетам | [bundle](bundle.md), [forms](forms.md), [seo](seo.md) |
 | Остальные требования | `axiomasoft/packman ^0.1`, `axiomasoft/packman-modules ^0.1`, `axiomasoft/packman-schema ^0.1`, `filament/filament ^5.0`, `php >=8.5 <8.7` |
 | Конфигурация | [`publication`](../../packages/publication/src/Config/PublicationCacheConfigSection.php) |
-| Файлы Events | [`IndexPublishedPagesConsumer`](../../packages/publication/src/Events/IndexPublishedPagesConsumer.php), [`PublicationChanged`](../../packages/publication/src/Events/PublicationChanged.php), [`PublicationReleased`](../../packages/publication/src/Events/PublicationReleased.php), [`WarmPublishedPage`](../../packages/publication/src/Events/WarmPublishedPage.php) |
+| Файлы Events | [`IndexPublishedPagesConsumer`](../../packages/publication/src/Events/IndexPublishedPagesConsumer.php), [`PublicationReleased`](../../packages/publication/src/Events/PublicationReleased.php), [`WarmPublishedPage`](../../packages/publication/src/Events/WarmPublishedPage.php) |
 | Artisan | [`flex:introspect`](../../packages/publication/src/Console/IntrospectCommand.php), [`flex:mcp:serve`](../../packages/publication/src/Console/McpServeCommand.php), [`flex:theme:audit`](../../packages/publication/src/Console/ThemeAuditCommand.php) |
 
 ### Операции

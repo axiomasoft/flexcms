@@ -68,7 +68,7 @@ $revision = $documents->read($site, $revisionKey);
 
 ### Интерфейсы
 
-- `Contracts` · [`BlockPreviewProvider`](../../packages/content/src/Contracts/BlockPreviewProvider.php), [`BlueprintProvider`](../../packages/content/src/Contracts/BlueprintProvider.php), [`DocumentRepository`](../../packages/content/src/Contracts/DocumentRepository.php), [`MediaUsageVerifier`](../../packages/content/src/Contracts/MediaUsageVerifier.php), [`SaveTransportHook`](../../packages/content/src/Contracts/SaveTransportHook.php)
+- `Contracts` · [`BlockPreviewProvider`](../../packages/content/src/Contracts/BlockPreviewProvider.php), [`BlueprintProvider`](../../packages/content/src/Contracts/BlueprintProvider.php), [`DocumentRepository`](../../packages/content/src/Contracts/DocumentRepository.php), [`SaveTransportHook`](../../packages/content/src/Contracts/SaveTransportHook.php)
 - `Editing` · [`PrepareImages`](../../packages/content/src/Editing/PrepareImages.php)
 
 ### Хранение данных

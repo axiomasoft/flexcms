@@ -2692,9 +2692,9 @@
             "description": "Filament 5 and Livewire 4 AdminKit layer with SRI HEAD_END assets, MediaPickerField, JsonSchemaSettingsForm, and FormSlotCoordinator.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/6bdfe2e0353728ac8bc5be445d9c531b33b2ceeb981fd53b3d1a032ee68ee9da.zip",
+                "url": "file:///dist/64e3ba99aabe95eac039fea79a4796506253de622bc125b19b442d3d16b40cb5.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "fb242481d75afef236970739eaa8fcb4fb675b4c"
+                "shasum": "2a97bb4fcb88f0a3690c7f4c0a48e13fe94e3df3"
             },
             "extra": {
                 "laravel": {
@@ -2835,9 +2835,9 @@
             "description": "Flex application foundation \u2014 tenant context, settings, audit and messaging on Packman modules and schema.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/220ee6fda8dc59f1853f096e544361e6a6c955280e3d7107862967f89d81fcc6.zip",
+                "url": "file:///dist/ef7401a0e1418bb4be00dc27db3a1c402a900384d661b35369c74cda5ed9d875.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "544214df97818444f3de9933a97a3c8d04c7870d"
+                "shasum": "45016d0987b4c21d26e9547ceb97c4d64be748ab"
             },
             "extra": {
                 "laravel": {
@@ -2962,9 +2962,9 @@
             "description": "Product-neutral platform kernel providing scope descriptors, single-RTT tenant SQL transactions, migration and local port guards, declarative state machines, event/port contracts, and zero-float money arithmetic.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/0abf47082d8f1ddce7168e9d3996215a5acac41a156c2f4eaa16c2e3f3d41c00.zip",
+                "url": "file:///dist/5295249b07119fa267982c80f4b0118532befd255797704acc186d0b431f9d9e.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "59fc9cb86b04241d683ee0d0a7eae70d241d803e"
+                "shasum": "b324bffe3f77bc9a7fbeb00808c5cd09590af9a7"
             },
             "extra": {
                 "flexcms": {
@@ -3001,9 +3001,9 @@
             "description": "Opt-in module operation dispatch, trusted context contracts and OpenAPI projection for Laravel.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/43a7c4324b6fe02989784509d139e0976215aab65001b14c231d4f362337f25f.zip",
+                "url": "file:///dist/e506f1f09108be7271c6660681ae7f3d6a2ced2a386cd104097c59ecca955205.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "71d538bb520c6cad5f4a3b3932dd83a3933439a2"
+                "shasum": "f5d2e8a07b8d4a047e94c12c1fb4f69f8f6c5f61"
             },
             "extra": {
                 "branch-alias": {
@@ -3099,9 +3099,9 @@
             "description": "Product-neutral dual-mode transactional outbox (classic sys_outbox_events/receipts and partitioned PG with Dirty-Set coordinator, fenced consumer, and 3-phase remote custody intent worker).",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/cdadfab9b923cfb50a15c48fa3a78e0b0d0861b0b142a1895d75e701780edd28.zip",
+                "url": "file:///dist/babdf3f4cfc19904901e31832971c988fdd82ea8a95bedb12d72e2de0d1b753e.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "55059a203f4be1997b1968776c7519bfc280f350"
+                "shasum": "e326d717c4ae858c80e20da68ee3f9a968364bb4"
             },
             "extra": {
                 "flexcms": {
@@ -3202,9 +3202,9 @@
             "description": "Unified Laravel runtime bootstrap, AppDescriptor registry, and topology compiler.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/55a6ff7d8bf5843cb27010dc76d675301bb2f408e86f8fe4abb2ef7ef1e465f9.zip",
+                "url": "file:///dist/5aa7bc9903b544cbde8fd6eacd62b763b86727abcfc491c65e7708a609b96589.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "711f7854ee5d080aa5e45815f9bc01faa4af385a"
+                "shasum": "14c3f9f84575c989551ed3549879d5b1313077b4"
             },
             "extra": {
                 "laravel": {
@@ -3331,9 +3331,9 @@
             "description": "Signed cross-cell RPC, canonical JSON and PostgreSQL command idempotency.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/e61a571291347a625d33f4b017d5ff453203adad2114380b0d796253dfa47b30.zip",
+                "url": "file:///dist/e9a6afef0acc6c053e39754dd395d1ea9de402be3b76b481a1594264e5e0cf04.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "d2501412d139022959394999c665b9f7a0e1f688"
+                "shasum": "60d720df23045dbd98a33d5cfd32f8a4283fd1d6"
             },
             "extra": {
                 "flexcms": {

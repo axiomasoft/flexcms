@@ -39,7 +39,6 @@ $receipt = $publisher->publish($db, $envelope, $consumers);
 
 - `Contracts` · [`ConsumerHandlerInterface`](../../core/outbox/src/Contracts/ConsumerHandlerInterface.php), [`DirtySetSignalInterface`](../../core/outbox/src/Contracts/DirtySetSignalInterface.php), [`EventPublisherInterface`](../../core/outbox/src/Contracts/EventPublisherInterface.php), [`RemoteCustodyTransportInterface`](../../core/outbox/src/Contracts/RemoteCustodyTransportInterface.php)
 - `DirtySet` · [`DirtySetRedisInterface`](../../core/outbox/src/DirtySet/DirtySetRedisInterface.php)
-- `Transport` · [`NatsPublishBridgeInterface`](../../core/outbox/src/Transport/NatsPublishBridgeInterface.php)
 
 ### Хранение данных
 

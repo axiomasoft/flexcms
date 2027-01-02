@@ -37,8 +37,7 @@ $kopeks = $price->minorUnits(); // 1990
 
 ### Интерфейсы
 
-- `Database` · [`ScopedDatabasePort`](../../core/kernel/src/Database/ScopedDatabasePort.php)
-- `Entitlements` · [`LocalEntityCapPort`](../../core/kernel/src/Entitlements/LocalEntityCapPort.php), [`PreparedEntityCap`](../../core/kernel/src/Entitlements/PreparedEntityCap.php), [`TariffGatePort`](../../core/kernel/src/Entitlements/TariffGatePort.php)
+- `Entitlements` · [`TariffGatePort`](../../core/kernel/src/Entitlements/TariffGatePort.php)
 - `Events` · [`DomainEvent`](../../core/kernel/src/Events/DomainEvent.php), [`EventCodec`](../../core/kernel/src/Events/EventCodec.php)
 - `Ports` · [`AuditPort`](../../core/kernel/src/Ports/AuditPort.php), [`McpToolPort`](../../core/kernel/src/Ports/McpToolPort.php), [`PersonalDataMarker`](../../core/kernel/src/Ports/PersonalDataMarker.php), [`RetentionPolicy`](../../core/kernel/src/Ports/RetentionPolicy.php)
 - `Runtime` · [`Resettable`](../../core/kernel/src/Runtime/Resettable.php)
