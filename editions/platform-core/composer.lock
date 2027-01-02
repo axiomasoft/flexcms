@@ -3095,12 +3095,12 @@
                     "Flex\\Outbox\\": "src/"
                 }
             },
-            "description": "Product-neutral dual-mode transactional outbox (classic sys_outbox_events/receipts and partitioned PG with Dirty-Set coordinator, fenced consumer, and 3-phase remote custody intent worker).",
+            "description": "Product-neutral classic transactional outbox (sys_outbox_events and sys_outbox_receipts) for PostgreSQL 17+.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/00570e0dc53acfa406e1395cfe4d16a9435c0ca42b41a11b97e98c4684f806d4.zip",
+                "url": "file:///dist/b42ec998f148a8f3ef28a4e3abfcbb821428c6f51b697c1cea083ce5973772e0.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "365b0d75dccae2f9700e1f4b7d3b06626792b8fd"
+                "shasum": "8363e306f0f7efe022b4c5d9251aeb8017019fd3"
             },
             "extra": {
                 "flexcms": {
@@ -3116,13 +3116,8 @@
                 "php": ">=8.5 <8.7",
                 "ext-hash": "*",
                 "ext-json": "*",
-                "ext-pdo": "*",
                 "flexcms/kernel": "2.0.0",
-                "flexcms/wire": "2.0.0",
                 "illuminate/database": "^13.0"
-            },
-            "suggest": {
-                "ext-redis": "Optional Redis extension required by PhpRedisDirtySetClient for sharded Dirty-Set coordination."
             },
             "type": "library",
             "version": "2.0.0"
@@ -3201,9 +3196,9 @@
             "description": "Unified Laravel runtime bootstrap, AppDescriptor registry, and topology compiler.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/c447c7191f0c25ac5dcd5f55a8818faba49f955ad22e3524c20c3aa5077d274d.zip",
+                "url": "file:///dist/ba1a7932d0e3bebff5b28ecc5226e5ceb015be090930d85aecf8225de2d5c0f8.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "6e2b04099cd4301acfb6c7a655188d5871750296"
+                "shasum": "7968919a9b368ccfa2b6a80e5dac355a4166c596"
             },
             "extra": {
                 "laravel": {

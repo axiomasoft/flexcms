@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Flex\Outbox\Support;
 
 use DomainException;
-use Flex\Wire\WireError;
 use InvalidArgumentException;
 use LogicException;
 use PDOException;
@@ -14,7 +13,7 @@ use Throwable;
 
 /**
  * Produces deterministic, PII- and secret-free diagnostic strings safe for persistence in
- * `deliveries.last_error_detail`, `carrier_intents.last_error_redacted`, and sweeper reports (Bug #19).
+ * `sys_outbox_events.last_error` and sweeper reports.
  *
  * Persists ONLY allowlisted diagnostic metadata (exception class, SQLSTATE/code, safe category)
  * and never appends free-form exception message text.
@@ -35,13 +34,7 @@ final class ErrorRedactor
         $meta = [$shortClass];
         $sqlState = null;
 
-        if ($error instanceof WireError) {
-            $wireCode = preg_match('/\A[A-Za-z0-9_.:-]{1,64}\z/', $error->errorCode) === 1
-                ? $error->errorCode
-                : 'redacted_wire_error';
-            $meta[] = 'wire='.$wireCode;
-            $meta[] = 'http='.$error->status;
-        } elseif ($error instanceof PDOException) {
+        if ($error instanceof PDOException) {
             $candidateState = is_string($error->errorInfo[0] ?? null)
                 ? $error->errorInfo[0]
                 : (string) $error->getCode();
@@ -69,10 +62,6 @@ final class ErrorRedactor
 
     private static function classifyCategory(Throwable $error, ?string $sqlState): string
     {
-        if ($error instanceof WireError) {
-            return 'wire_error';
-        }
-
         if ($error instanceof PDOException) {
             if ($sqlState !== null) {
                 return match (true) {

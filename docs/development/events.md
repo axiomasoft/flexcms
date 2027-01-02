@@ -73,4 +73,4 @@ scripts/run-qa.sh exec php artisan flex:events:work --once --limit=10 --json
 scripts/run-qa.sh pg tests/Feature/Core/AssembledOutboxDeliveryTest.php
 ```
 
-Для `distributed` проверьте отдельный путь через секционированный PostgreSQL outbox в [PartitionedOutboxAndIntentPg17Test](../../tests/Feature/Core/PartitionedOutboxAndIntentPg17Test.php). При восстановлении используйте [процедуру сверки доставки](../operations/RECOVERY-AND-RELEASE.md), чтобы избежать повторной отправки уже принятых сообщений.
+Для классического журнала PostgreSQL проверьте [ClassicOutboxPg17Test](../../tests/Feature/Core/ClassicOutboxPg17Test.php) (секционированный outbox для `distributed` удалён по [ADR-013](../decisions/ADR-013-local-runtime-topologies.md)). При восстановлении используйте [процедуру сверки доставки](../operations/RECOVERY-AND-RELEASE.md), чтобы избежать повторной отправки уже принятых сообщений.

@@ -148,7 +148,6 @@ if (extension_loaded('redis')) {
 } else {
     $config->ignoreErrorsOnPaths([
         __DIR__.'/core/wire/src/Signing/RedisNonceReplayStore.php',
-        __DIR__.'/core/outbox/src/DirtySet/PhpRedisDirtySetClient.php',
     ], [ErrorType::UNKNOWN_CLASS]);
 }
 

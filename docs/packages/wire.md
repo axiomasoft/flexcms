@@ -33,7 +33,7 @@ $request = $protocol->request(
 | Провайдеры Laravel | — |
 | Модуль Packman | — |
 | Зависит от | [kernel](kernel.md) `2.0.0` |
-| Нужен пакетам | [outbox](outbox.md) |
+| Нужен пакетам | — |
 | Остальные требования | `ext-curl *`, `ext-hash *`, `ext-json *`, `ext-mbstring *`, `ext-pdo *`, `illuminate/database ^13.0`, `illuminate/routing ^13.0`, `php >=8.5 <8.7` |
 
 ### Интерфейсы
@@ -47,10 +47,9 @@ $request = $protocol->request(
 Миграций в пакете нет.
 
 <details>
-<summary>Связанные тесты (5)</summary>
+<summary>Связанные тесты (4)</summary>
 
 - [`tests/Acceptance/EcosystemUnificationAcceptanceTest.php`](../../tests/Acceptance/EcosystemUnificationAcceptanceTest.php)
-- [`tests/Feature/Core/PartitionedOutboxAndIntentPg17Test.php`](../../tests/Feature/Core/PartitionedOutboxAndIntentPg17Test.php)
 - [`tests/Feature/Core/WireCommandStorePg17Test.php`](../../tests/Feature/Core/WireCommandStorePg17Test.php)
 - [`tests/Unit/Core/CorePackagesSmokeTest.php`](../../tests/Unit/Core/CorePackagesSmokeTest.php)
 - [`tests/Unit/Core/Wire/WireProtocolAndSigningTest.php`](../../tests/Unit/Core/Wire/WireProtocolAndSigningTest.php)

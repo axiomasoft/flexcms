@@ -47,12 +47,6 @@ use Flex\Outbox\Classic\ClassicOutboxDispatcher;
 use Flex\Outbox\Classic\ClassicOutboxDriver;
 use Flex\Outbox\Classic\ClassicOutboxEvent;
 use Flex\Outbox\Classic\ClassicOutboxSchema;
-use Flex\Outbox\Consumer\WorkerLeaseManager;
-use Flex\Outbox\Schema\OutboxRoleMap;
-use Flex\Outbox\Schema\OutboxSchemaConfig;
-use Flex\Outbox\Schema\SchemaDdlBuilder;
-use Flex\Outbox\Writer\OutboxWriter;
-use Flex\Outbox\Writer\PartitionedPgOutboxDriver;
 use Flex\Panels\Data\SlotContext;
 use Flex\Panels\Exceptions\SlotVersionConflictException;
 use Flex\Panels\Registries\NavigationRegistry;
@@ -493,7 +487,7 @@ final class EcosystemUnificationAcceptanceTest extends TestCase
         }
     }
 
-    public function test_j05_dual_outbox_classic_and_partitioned_pg17(): void
+    public function test_j05_classic_outbox_pg17(): void
     {
         // Schema 1: ClassicOutboxDriver + ClassicOutboxDispatcher
         $classicSchema = 'p14_ob_cls_'.bin2hex(random_bytes(4));
@@ -544,56 +538,6 @@ final class EcosystemUnificationAcceptanceTest extends TestCase
         });
         self::assertSame(1, $res2->deduplicatedCount);
         self::assertSame([$e1->eventId], $handled);
-
-        // Schema 2: PartitionedPgOutboxDriver + WorkerLeaseManager
-        $partSchema = 'p14_ob_pg_'.bin2hex(random_bytes(4));
-        $this->schemas[] = $partSchema;
-        $userRow = $conn->selectOne('SELECT session_user AS u');
-        self::assertInstanceOf(stdClass::class, $userRow);
-        self::assertIsString($userRow->u);
-        $pgRole = $userRow->u;
-
-        $sql = (new SchemaDdlBuilder)->buildInstallSql(
-            config: new OutboxSchemaConfig(schema: $partSchema),
-            roleMap: new OutboxRoleMap(
-                roleToCellMap: [$pgRole => 'app'],
-                publisherRoles: [$pgRole],
-                workerRoles: [$pgRole],
-                operatorRoles: [$pgRole],
-            ),
-            anchorUtc: new \DateTimeImmutable('now', new \DateTimeZone('UTC')),
-            daysBefore: 1,
-            daysAhead: 2,
-        );
-        /** @var literal-string $sql */
-        $conn->unprepared($sql);
-
-        $writer = new OutboxWriter(schema: $partSchema);
-        $partDriver = new PartitionedPgOutboxDriver($writer);
-        $envelope = $writer->buildEnvelope(
-            eventId: UuidV7::generate(),
-            eventType: 'content.published',
-            producerCell: 'app',
-            routingScope: 'cross_plane',
-            accountId: UuidV7::generate(),
-            scopeId: null,
-            originScopeType: 'account',
-            originScopeId: 'acct-p14',
-            actorType: 'system',
-            actorId: null,
-            activeRoleId: null,
-            orderingKey: 'doc-p14',
-            orderingSeq: 1,
-            revision: 1,
-            traceparent: null,
-            payload: ['doc' => 'home'],
-        );
-        $conn->transaction(static function (Connection $tx) use ($partDriver, $envelope): void {
-            $partDriver->publish($tx, $envelope, ['search']);
-        });
-
-        $lease = (new WorkerLeaseManager($partSchema))->acquire($conn, 'consumer:search', 'w1', 30);
-        self::assertNotNull($lease);
     }
 
     public function test_j06_wire_pg17_idempotency_rls_and_duplicate_key_rejection(): void

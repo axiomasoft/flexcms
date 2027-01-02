@@ -18,11 +18,6 @@ use Flex\Kernel\Problem\ProblemCategory;
 use Flex\Kernel\Runtime\RuntimeTopology;
 use Flex\Operations\Exceptions\BusInTransactionException;
 use Flex\Operations\Exceptions\TopologyRouteUnavailableException;
-use Flex\Outbox\Consumer\OutOfOrderDeliveryException;
-use Flex\Outbox\Consumer\WorkerLeaseLostException;
-use Flex\Outbox\Intent\CustodyCasConflictException;
-use Flex\Outbox\Intent\CustodyDigestMismatchException;
-use Flex\Outbox\Intent\InvalidIntentTransitionException;
 use Flex\Outbox\Writer\OutboxEnvelopeMismatchException;
 use Flex\Outbox\Writer\OutboxIoInTransactionException;
 use Flex\Outbox\Writer\OutboxTransactionRequiredException;
@@ -222,12 +217,7 @@ final readonly class ProblemExceptionHandler
             TenantConnectionLostException::class => [ProblemCategory::Unavailable, 'chassis.tenant_connection_lost', 'Tenant database connection was lost during transaction execution.', true, null, null],
             TenantContextSwitchException::class => [ProblemCategory::Internal, 'chassis.tenant_context_switch', 'Tenant context switch inside an open transaction is forbidden.', false, null, null],
             UnsafeMigrationDownException::class => [ProblemCategory::Internal, 'chassis.unsafe_migration_down', 'Unsafe downward migration was blocked.', false, null, null],
-            OutOfOrderDeliveryException::class => [ProblemCategory::Conflict, 'outbox.out_of_order_delivery', 'Event delivery arrived out of order and was deferred.', true, null, null],
-            WorkerLeaseLostException::class => [ProblemCategory::Conflict, 'outbox.worker_lease_lost', 'Worker lease fencing token is stale or expired.', true, null, null],
             RuntimePoisonedException::class => [ProblemCategory::Unavailable, 'outbox.runtime_poisoned', 'Worker runtime state is poisoned and must recycle.', true, null, null],
-            CustodyCasConflictException::class => [ProblemCategory::Conflict, 'outbox.custody_cas_conflict', 'Outbox custody compare-and-swap lost a concurrent race.', true, null, null],
-            CustodyDigestMismatchException::class => [ProblemCategory::Conflict, 'outbox.custody_digest_mismatch', 'Idempotency key presented a divergent canonical payload digest.', false, null, null],
-            InvalidIntentTransitionException::class => [ProblemCategory::Conflict, 'outbox.invalid_intent_transition', 'Requested custody intent state transition is invalid.', false, null, null],
             OutboxEnvelopeMismatchException::class => [ProblemCategory::Internal, 'outbox.envelope_mismatch', 'Outbox event envelope digest verification failed.', false, null, null],
             OutboxIoInTransactionException::class => [ProblemCategory::Internal, 'outbox.io_in_transaction', 'External I/O inside an open database transaction is forbidden.', false, null, null],
             OutboxTransactionRequiredException::class => [ProblemCategory::Internal, 'outbox.transaction_required', 'Transactional outbox write requires an active database transaction.', false, null, null],

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Flex\Outbox\Classic;
 
-use Flex\Outbox\Schema\OutboxSchemaConfig;
 use Illuminate\Database\ConnectionInterface;
+use InvalidArgumentException;
 
 /**
  * Generates and installs portable PostgreSQL 17+ DDL for classic-mode transactional outbox
@@ -17,12 +17,28 @@ final readonly class ClassicOutboxSchema
 
     public const string RECEIPTS_TABLE = 'sys_outbox_receipts';
 
+    private const string IDENTIFIER_PATTERN = '/\A[a-z_][a-z0-9_]{0,62}\z/';
+
+    public static function assertIdentifier(string $identifier, string $label): void
+    {
+        if (preg_match(self::IDENTIFIER_PATTERN, $identifier) !== 1) {
+            throw new InvalidArgumentException("Invalid PostgreSQL {$label} identifier '{$identifier}'.");
+        }
+    }
+
+    public static function quoteIdentifier(string $identifier): string
+    {
+        self::assertIdentifier($identifier, 'identifier');
+
+        return '"'.str_replace('"', '""', $identifier).'"';
+    }
+
     public function buildSql(?string $schema = null): string
     {
         $prefix = '';
         if ($schema !== null) {
-            OutboxSchemaConfig::assertIdentifier($schema, 'schema');
-            $prefix = OutboxSchemaConfig::quoteIdentifier($schema).'.';
+            self::assertIdentifier($schema, 'schema');
+            $prefix = self::quoteIdentifier($schema).'.';
         }
 
         $events = $prefix.self::EVENTS_TABLE;

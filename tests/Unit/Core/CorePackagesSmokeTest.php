@@ -9,10 +9,6 @@ use Flex\Kernel\Json\JcsCanonicalizer;
 use Flex\Operations\OperationsServiceProvider;
 use Flex\Outbox\Classic\ClassicOutboxDispatcher;
 use Flex\Outbox\Classic\ClassicOutboxDriver;
-use Flex\Outbox\Consumer\FencedConsumer;
-use Flex\Outbox\Intent\IntentWorker;
-use Flex\Outbox\Writer\OutboxWriter;
-use Flex\Outbox\Writer\PartitionedPgOutboxDriver;
 use Flex\Scheduler\SchedulerModule;
 use Flex\Scheduler\SchedulerServiceProvider;
 use Flex\Sdk\Hierarchy\LtreePathCodec;
@@ -137,10 +133,6 @@ final class CorePackagesSmokeTest extends TestCase
         self::assertTrue(class_exists(WireClient::class));
         self::assertTrue(class_exists(ClassicOutboxDriver::class));
         self::assertTrue(class_exists(ClassicOutboxDispatcher::class));
-        self::assertTrue(class_exists(OutboxWriter::class));
-        self::assertTrue(class_exists(PartitionedPgOutboxDriver::class));
-        self::assertTrue(class_exists(IntentWorker::class));
-        self::assertTrue(class_exists(FencedConsumer::class));
 
         $root = dirname(__DIR__, 3);
         self::assertFileDoesNotExist($root.'/core/wire/src/Server/PgServerVersion.php');
