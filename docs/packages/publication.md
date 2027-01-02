@@ -95,6 +95,7 @@ $etag = $result->headers['ETag'] ?? null;
 | [`cms.site.inspect`](../../packages/publication/src/Operations/InspectSiteOperation.php) | — | да | `cms.document.read` |
 | [`cms.release.publish`](../../packages/publication/src/Operations/PublishReleaseToolOperation.php) | — | да | `cms.publication.publish` |
 | [`cms.release.request_approval`](../../packages/publication/src/Operations/RequestReleaseApprovalOperation.php) | — | да | `cms.document.write` |
+| [`cms.release.schedule`](../../packages/publication/src/Operations/ScheduleReleaseOperation.php) | — | да | `cms.publication.publish` |
 | [`cms.redirect.upsert`](../../packages/publication/src/Operations/UpsertRedirectOperation.php) | — | да | `cms.document.write` |
 
 ### Интерфейсы

@@ -2769,9 +2769,9 @@
             "description": "Flex application foundation \u2014 tenant context, settings, audit and messaging on Packman modules and schema.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/220ee6fda8dc59f1853f096e544361e6a6c955280e3d7107862967f89d81fcc6.zip",
+                "url": "file:///dist/c8611e10dde975c396eca093447276d8b17cd7a868bb18c4e97bca0a081b9da6.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "544214df97818444f3de9933a97a3c8d04c7870d"
+                "shasum": "7d0d09f6af8579318c1be49c1be4ae24719fcfd0"
             },
             "extra": {
                 "laravel": {
@@ -3206,9 +3206,9 @@
             "description": "Durable tenant-local scheduling of one-shot work for Flex.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/696f069356ccbcf3f508202eace88659f58d4b18765a2e62db652fe3d1f9e976.zip",
+                "url": "file:///dist/11bfb0fc66224baa502a1328177ac60b8a69cf903f985cb3f696eb1042d144ad.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "f2ab22ee9d86b7724f6914a0a67b456e14a818c5"
+                "shasum": "60bef38ffb86550adce44f81af8fda704751ebe1"
             },
             "extra": {
                 "laravel": {
