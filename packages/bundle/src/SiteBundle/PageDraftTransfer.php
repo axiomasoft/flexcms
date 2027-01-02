@@ -7,16 +7,19 @@ namespace Flex\Bundle\SiteBundle;
 use Flex\Access\Contracts\StaffPrincipal;
 use Flex\Bundle\Exceptions\BundleException;
 use Flex\Bundle\Persistence\BundleJobRepository;
-use Flex\Content\ContentManager;
+use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\Data\PageCreation;
+use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\DocumentManager;
 use Flex\Content\Documents\DraftDocument;
 use Flex\Content\Documents\NewDocument;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\PageBody;
+use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Documents\SectionBody;
 use Flex\Content\Editing\DraftPatch;
 use Flex\Content\Editing\PageMetadataInput;
+use Flex\Content\SaveDraft;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\Manifest;
@@ -30,7 +33,8 @@ final readonly class PageDraftTransfer
         private BundleJobRepository $jobs,
         private ReleaseRepository $releases,
         private DocumentManager $documents,
-        private ContentManager $content,
+        private DocumentRepository $documentRepository,
+        private SaveDraft $saveDraft,
         private PageMetadataInput $metadata,
     ) {}
 
@@ -45,7 +49,7 @@ final readonly class PageDraftTransfer
             throw new BundleException('published_page_missing', 404);
         }
 
-        $revision = $this->content->readRevision($ctx, $id, $ctx->locale, $version);
+        $revision = $this->documentRepository->read($ctx, new RevisionKey(new DocumentKey($ctx, $id, $ctx->locale), $version));
         $body = $revision->body;
         if (Str::isUuid($node) && strtolower($node) !== $id) {
             throw new BundleException('ambiguous_page');
@@ -89,7 +93,7 @@ final readonly class PageDraftTransfer
     private function section(ExecutionContext $ctx, Manifest $release, string $id): array
     {
         $version = $release->documents[$id][$ctx->locale] ?? throw new BundleException('unverified_section');
-        $section = $this->content->readRevision($ctx, $id, $ctx->locale, $version)->body;
+        $section = $this->documentRepository->read($ctx, new RevisionKey(new DocumentKey($ctx, $id, $ctx->locale), $version))->body;
         if (! $section instanceof SectionBody || isset($section->values['preset'])) {
             throw new BundleException('unsupported_section');
         }
@@ -140,7 +144,7 @@ final readonly class PageDraftTransfer
                 title: $page->metadata['title'],
             ));
             $initial = new DraftDocument(1, 1, NodeKind::Page, $creation->key, 0, null, $creation->body);
-            $this->content->saveDraft($ctx, $actor, new DraftPatch(
+            $this->saveDraft->handle($ctx, $actor, new DraftPatch(
                 $node, $ctx->locale, 0, 'core.text-media', 'page-text-'.$jobId, $page->operations,
             ), $initial);
             $this->access->assertImport($ctx, $actor, publish: false);

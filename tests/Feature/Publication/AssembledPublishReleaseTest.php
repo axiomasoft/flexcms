@@ -12,7 +12,6 @@ use Flex\Bundle\Persistence\BundleJobRepository;
 use Flex\Bundle\SiteBundle\PageDraftTransfer;
 use Flex\Bundle\SiteBundle\SiteBundleExporter;
 use Flex\Bundle\SiteBundle\SiteBundleImporter;
-use Flex\Content\ContentManager;
 use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\CreateMenu;
 use Flex\Content\CreatePage;
@@ -1704,19 +1703,19 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         self::assertSame(0, DB::table('bnd_jobs')->where('site_id', $target)->count());
         $copy = $transfer->import($ctx, $staff, $json, $digest, $job);
         self::assertNotSame($node, $copy);
-        $content = $this->app->make(ContentManager::class);
-        $draft = $content->readDraft($ctx, $copy, 'ru');
+        $documents = $this->app->make(DocumentRepository::class);
+        $draft = $documents->readDraft($ctx, new DocumentKey($ctx, $copy, 'ru'));
         self::assertNotNull($draft);
         self::assertInstanceOf(PageBody::class, $draft->body);
         $block = $draft->body->slots['main']->placements[0];
         self::assertEquals(['heading' => 'Start', 'text' => 'Profile'], $block->overrides);
         self::assertNull($block->preset);
         self::assertFalse($draft->body->seo['index']);
-        $edit = $content->saveDraft($ctx, $staff, new DraftPatch($copy, 'ru', $draft->version, 'r1', 'local-edit', [[
+        $edit = $this->app->make(SaveDraft::class)->handle($ctx, $staff, new DraftPatch($copy, 'ru', $draft->version, 'r1', 'local-edit', [[
             'op' => 'set_field', 'instance' => 'welcome', 'fieldId' => 'heading', 'value' => 'Local edit',
         ]]));
         self::assertSame($copy, $transfer->import($ctx, $staff, $json, $digest, $job));
-        self::assertSame($edit->version, $content->readDraft($ctx, $copy, 'ru')?->version);
+        self::assertSame($edit->version, $documents->readDraft($ctx, new DocumentKey($ctx, $copy, 'ru'))?->version);
         $jobs = $this->app->make(BundleJobRepository::class);
         $receipt = $jobs->findJob($job);
         self::assertNotNull($receipt);
