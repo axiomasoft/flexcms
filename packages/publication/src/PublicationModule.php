@@ -19,6 +19,7 @@ use Flex\Publication\Operations\InspectReleaseImpactOperation;
 use Flex\Publication\Operations\InspectSiteOperation;
 use Flex\Publication\Operations\PublishReleaseToolOperation;
 use Flex\Publication\Operations\RequestReleaseApprovalOperation;
+use Flex\Publication\Operations\ScheduleReleaseOperation;
 use Flex\Publication\Operations\UpsertRedirectOperation;
 use Packman\Extensions\Concerns\Persistence\OwnsSchema;
 use Packman\Extensions\Contracts\Persistence\WithSchema;
@@ -73,6 +74,7 @@ final class PublicationModule extends ModuleDefinition implements WithEvents, Wi
             UpsertRedirectOperation::class,
             RequestReleaseApprovalOperation::class,
             PublishReleaseToolOperation::class,
+            ScheduleReleaseOperation::class,
         ];
     }
 

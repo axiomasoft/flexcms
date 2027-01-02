@@ -6,8 +6,10 @@ namespace Flex\Publication\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
+use DateTimeZone;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -18,6 +20,7 @@ use Filament\Tables\Table;
 use Flex\Content\Contracts\DocumentRepository;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Scheduling\Contracts\WakeupReader;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\ChangeSet;
 use Flex\Publication\Data\Manifest;
@@ -26,9 +29,14 @@ use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Filament\Clusters\PublicationCluster;
 use Flex\Publication\Internal\DocumentNames;
 use Flex\Publication\Internal\ReleaseDefaults;
+use Flex\Publication\Operations\ScheduleReleaseOperation;
 use Flex\Publication\PublicationManager;
+use Flex\Publication\Scheduling\ScheduledReleaseHandler;
+use Flex\Publication\Scheduling\ScheduledReleasePlanner;
 use Illuminate\Contracts\Auth\Guard;
+use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Support\Facades\Session;
+use Throwable;
 
 final class PublicationPage extends Page implements HasTable
 {
@@ -215,7 +223,157 @@ final class PublicationPage extends Page implements HasTable
                         ->title(self::trans('admin.publication.messages.published'))
                         ->send();
                 }),
+            Action::make('schedule')
+                ->label(self::trans('admin.publication.actions.schedule'))
+                ->icon(Heroicon::OutlinedClock)
+                ->color('gray')
+                ->visible(static fn (): bool => app()->bound(ScheduledReleasePlanner::class))
+                ->modalHeading(self::trans('admin.publication.actions.schedule'))
+                ->schema([
+                    TextInput::make('fireAt')
+                        ->label(self::trans('admin.publication.scheduled.fire_at').' ('.$this->siteTimezone().')')
+                        ->type('datetime-local')
+                        ->required(),
+                    Toggle::make('withdraw')
+                        ->label(self::trans('admin.publication.scheduled.withdraw'))
+                        ->default(false),
+                    TextInput::make('documentId')
+                        ->label(self::trans('admin.publication.scheduled.document_id')),
+                    TextInput::make('theme')
+                        ->label('Theme'),
+                ])
+                ->action(function (array $data): void {
+                    $scope = $this->resolveScope();
+                    $viewer = app()->bound(Guard::class) ? app(Guard::class)->user() : null;
+                    if (! $scope instanceof ExecutionContext || ! $viewer instanceof Principal) {
+                        return;
+                    }
+
+                    $rawAt = $data['fireAt'] ?? null;
+                    $rawDoc = $data['documentId'] ?? null;
+                    $rawTheme = $data['theme'] ?? null;
+                    $withdraw = ($data['withdraw'] ?? false) === true;
+
+                    try {
+                        $result = app(ScheduleReleaseOperation::class)->handle(
+                            ctx: $scope,
+                            actor: $viewer,
+                            at: is_string($rawAt) ? $rawAt : null,
+                            documentId: is_string($rawDoc) && trim($rawDoc) !== '' ? trim($rawDoc) : null,
+                            withdraw: $withdraw,
+                            theme: is_string($rawTheme) && trim($rawTheme) !== '' ? trim($rawTheme) : null,
+                            timezone: $this->siteTimezone(),
+                        );
+                    } catch (PublicationException $e) {
+                        Notification::make()
+                            ->danger()
+                            ->title($e->getMessage())
+                            ->send();
+
+                        return;
+                    }
+
+                    if (($result['status'] ?? null) === 'created') {
+                        Notification::make()
+                            ->success()
+                            ->title(self::trans('admin.publication.messages.scheduled'))
+                            ->send();
+
+                        return;
+                    }
+
+                    Notification::make()
+                        ->warning()
+                        ->title(self::trans('admin.publication.messages.scheduled').' ('.(is_string($result['status'] ?? null) ? $result['status'] : 'existing').')')
+                        ->send();
+                }),
         ];
+    }
+
+    /**
+     * @return list<array{requestKey: string, kind: string, withdraw: bool, documentId: ?string, fireAt: string, status: string}>
+     */
+    public function scheduledReleases(): array
+    {
+        $scope = $this->resolveScope();
+        if (! $scope instanceof ExecutionContext || ! app()->bound(ScheduledReleasePlanner::class) || ! app()->bound(WakeupReader::class)) {
+            return [];
+        }
+
+        $tz = new DateTimeZone($this->siteTimezone());
+        $items = app(ScheduledReleasePlanner::class)->listScheduled($scope);
+        $rows = [];
+        foreach ($items as $item) {
+            $docId = $item->payload['documentId'] ?? null;
+            $rows[] = [
+                'requestKey' => $item->requestKey,
+                'kind' => $item->kind,
+                'withdraw' => $item->kind === ScheduledReleaseHandler::KIND_UNPUBLISH,
+                'documentId' => is_string($docId) && $docId !== '' ? $docId : null,
+                'fireAt' => $item->fireAt->setTimezone($tz)->format('Y-m-d H:i'),
+                'status' => $item->status,
+            ];
+        }
+
+        return $rows;
+    }
+
+    public function cancelScheduled(string $requestKey, bool $withdraw = false): void
+    {
+        $scope = $this->resolveScope();
+        $viewer = app()->bound(Guard::class) ? app(Guard::class)->user() : null;
+        if (! $scope instanceof ExecutionContext || ! $viewer instanceof Principal) {
+            return;
+        }
+
+        try {
+            $result = app(ScheduleReleaseOperation::class)->handle(
+                ctx: $scope,
+                actor: $viewer,
+                withdraw: $withdraw,
+                cancelRequestKey: $requestKey,
+            );
+        } catch (PublicationException $e) {
+            Notification::make()
+                ->danger()
+                ->title($e->getMessage())
+                ->send();
+
+            return;
+        }
+
+        $status = is_string($result['status'] ?? null) ? $result['status'] : '';
+        if (in_array($status, ['cancelled', 'cancel-requested'], true)) {
+            Notification::make()
+                ->success()
+                ->title(self::trans('admin.publication.messages.schedule_cancelled'))
+                ->send();
+
+            return;
+        }
+
+        Notification::make()
+            ->warning()
+            ->title(self::trans('admin.publication.messages.schedule_cancelled').($status !== '' ? " ({$status})" : ''))
+            ->send();
+    }
+
+    public function siteTimezone(): string
+    {
+        $configured = app()->bound(ConfigRepository::class)
+            ? app(ConfigRepository::class)->get('app.timezone')
+            : null;
+        if (! is_string($configured) || $configured === '') {
+            return 'UTC';
+        }
+
+        try {
+            new DateTimeZone($configured);
+
+            return $configured;
+        } catch (Throwable) {
+            return 'UTC';
+        }
     }
 
     public function table(Table $table): Table

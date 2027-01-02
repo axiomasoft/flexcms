@@ -15,6 +15,7 @@ use Flex\Foundation\Data\Contracts\DataScopeCodec;
 use Flex\Foundation\Foundation\Contracts\ModuleReferences;
 use Flex\Foundation\Scheduling\Contracts\DueWakeupSource;
 use Flex\Foundation\Scheduling\Contracts\DueWakeupSweeper;
+use Flex\Foundation\Scheduling\Contracts\WakeupReader;
 use Flex\Foundation\Scheduling\Contracts\WakeupScheduleHint;
 use Flex\Foundation\Scheduling\Contracts\WakeupScheduler;
 use Flex\Foundation\Scheduling\Data\WakeupHandlerDefinition;
@@ -56,19 +57,18 @@ final class WakeupBindingsRegistrar implements PackageRegistrar
                 registryFingerprint: self::registryFingerprint($app->bound(ModuleRegistry::class) ? $app->make(ModuleRegistry::class) : null),
             ),
         );
-        $app->scoped(
-            WakeupScheduler::class,
-            static fn (Application $app): SqlWakeupScheduler => new SqlWakeupScheduler(
-                databases: $app->make(DatabaseManager::class),
-                current: $app->make(CurrentWorkScope::class),
-                runner: $app->make(WorkScopeRunner::class),
-                issuer: $app->make(StoredWorkIssuer::class),
-                input: $app->make(WakeupInput::class),
-                handlers: $app->make(WakeupHandlerRegistry::class),
-                hints: self::hints($app),
-                clock: $app->make(ClockInterface::class),
-            ),
-        );
+        $app->scoped(SqlWakeupScheduler::class, static fn (Application $app): SqlWakeupScheduler => new SqlWakeupScheduler(
+            databases: $app->make(DatabaseManager::class),
+            current: $app->make(CurrentWorkScope::class),
+            runner: $app->make(WorkScopeRunner::class),
+            issuer: $app->make(StoredWorkIssuer::class),
+            input: $app->make(WakeupInput::class),
+            handlers: $app->make(WakeupHandlerRegistry::class),
+            hints: self::hints($app),
+            clock: $app->make(ClockInterface::class),
+        ));
+        $app->scoped(WakeupScheduler::class, static fn (Application $app): SqlWakeupScheduler => $app->make(SqlWakeupScheduler::class));
+        $app->scoped(WakeupReader::class, static fn (Application $app): SqlWakeupScheduler => $app->make(SqlWakeupScheduler::class));
         $app->scoped(DueWakeupSweeper::class, static fn (Application $app): SweepRunner => new SweepRunner(
             databases: $app->make(DatabaseManager::class),
             contexts: $app->make(TenantContextResolver::class),

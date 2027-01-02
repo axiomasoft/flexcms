@@ -101,9 +101,20 @@ return [
         ],
         'actions' => [
             'publish_now' => 'Publish release',
+            'schedule' => 'Schedule',
+            'cancel_scheduled' => 'Cancel',
             'rollback' => 'Rollback to release',
             'compare' => 'Compare changes',
             'inspect' => 'Inspect manifest',
+        ],
+        'scheduled' => [
+            'heading' => 'Scheduled releases',
+            'fire_at' => 'Date and time',
+            'kind_publish' => 'Publish',
+            'kind_unpublish' => 'Unpublish',
+            'document_id' => 'Document ID or handle',
+            'withdraw' => 'Withdraw document',
+            'all_documents' => 'All sealed changes',
         ],
         'statuses' => [
             'building' => 'Building',
@@ -114,6 +125,8 @@ return [
         ],
         'messages' => [
             'published' => 'New release is now live.',
+            'scheduled' => 'Release scheduled.',
+            'schedule_cancelled' => 'Scheduled release cancelled.',
             'rolled_back' => 'Site rolled back to the selected release.',
             'no_changes' => 'No unpublished changes to release.',
         ],
