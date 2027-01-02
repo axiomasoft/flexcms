@@ -131,9 +131,8 @@ final class MediaServiceProvider extends ServiceProvider
             };
         });
 
-        $this->app->scoped(AssetConversionResolver::class, static fn (Application $app): SqlConversionResolver => new SqlConversionResolver(
-            connection: $app->make(DatabaseManager::class)->connection(),
-        ));
+        $this->app->scoped(SqlConversionResolver::class);
+        $this->app->alias(SqlConversionResolver::class, AssetConversionResolver::class);
 
         $this->app->scoped(AssetManager::class, static function (Application $app): SqlAssetManager {
             $scanOnUpload = $app->make(ScannerOptions::class)->enabledOnUpload;
@@ -159,10 +158,7 @@ final class MediaServiceProvider extends ServiceProvider
             events: $app->bound(Dispatcher::class) ? $app->make(Dispatcher::class) : null,
         ));
 
-        $this->app->scoped(TombstoneReplayer::class, static fn (Application $app): TombstoneReplayer => new TombstoneReplayer(
-            connection: $app->make(DatabaseManager::class)->connection(),
-            clock: $app->make(ClockInterface::class),
-        ));
+        $this->app->scoped(TombstoneReplayer::class);
 
         $this->app->scoped(CompositeDeletionBlocker::class, static function (Application $app): CompositeDeletionBlocker {
             /** @var iterable<AssetUsageProvider> $providers */

@@ -24,15 +24,7 @@ use Flex\Dam\Internal\Support\ProcessingSection;
 use Flex\Dam\Internal\Support\ScannerSection;
 use Flex\Dam\Internal\Support\ThumbnailSection;
 use Flex\Foundation\Config\Laravel\Configuration;
-use Flex\Foundation\Context\Contracts\CurrentWorkScope;
-use Flex\Foundation\Context\Contracts\DataScopeFactory;
-use Flex\Foundation\Context\Contracts\StoredWorkIssuer;
-use Flex\Foundation\Context\Contracts\StoredWorkRunner;
-use Flex\Foundation\Context\Contracts\TenantContextResolver;
-use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
-use Flex\Foundation\Data\Contracts\DataScopeCodec;
 use Flex\Foundation\Foundation\Contracts\ModuleReferences;
-use Flex\Foundation\Foundation\Contracts\ReferenceAdmission;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\DatabaseManager;
@@ -56,11 +48,7 @@ final class MediaBindingsRegistrar implements PackageRegistrar
 
         $app->singleton(MediaPolicy::class, DenyMediaPolicy::class);
         $app->scoped(MediaBlobs::class);
-        $app->scoped(MediaOperationStore::class, static fn (Application $app): MediaOperationStore => new MediaOperationStore(connection: $app->make(DatabaseManager::class)->connection(), clock: $app->make(ClockInterface::class), blobs: $app->make(MediaBlobs::class),
-            contexts: $app->make(TenantContextResolver::class), scopes: $app->make(DataScopeFactory::class),
-            current: $app->make(CurrentWorkScope::class), codec: $app->make(DataScopeCodec::class),
-            issuer: $app->make(StoredWorkIssuer::class), admission: $app->make(ReferenceAdmission::class), runner: $app->make(StoredWorkRunner::class),
-        ));
+        $app->scoped(MediaOperationStore::class);
 
         if (extension_loaded('gd')) {
             $app->singleton(GdThumbnailDriver::class);
@@ -69,9 +57,11 @@ final class MediaBindingsRegistrar implements PackageRegistrar
 
         $app->scoped(ConversionProfiles::class, static fn (Application $app): ConversionProfiles => new ConversionProfiles(self::conversionDrivers($app)));
         $app->scoped(ConversionCoordinator::class, static fn (Application $app): ConversionCoordinator => new ConversionCoordinator(connection: $app->make(DatabaseManager::class)->connection(), blobs: $app->make(MediaBlobs::class), profiles: $app->make(ConversionProfiles::class), operations: $app->make(MediaOperationStore::class), options: $app->make(MediaOptions::class), clock: $app->make(ClockInterface::class), exceptions: $app->make(ExceptionHandler::class)));
-        $app->scoped(MediaAttachments::class, static fn (Application $app): SqlMediaAttachments => new SqlMediaAttachments(connection: $app->make(DatabaseManager::class)->connection(), policy: $app->make(MediaPolicy::class), clock: $app->make(ClockInterface::class), blobs: $app->make(MediaBlobs::class), operations: $app->make(MediaOperationStore::class), records: $app->make(DataScopeAuthorizer::class)));
+        $app->scoped(SqlMediaAttachments::class);
+        $app->alias(SqlMediaAttachments::class, MediaAttachments::class);
         $app->alias(MediaLibrary::class, ConversionOperations::class);
-        $app->scoped(MediaLibrary::class, static fn (Application $app): SqlMediaLibrary => new SqlMediaLibrary(connection: $app->make(DatabaseManager::class)->connection(), blobs: $app->make(MediaBlobs::class), policy: $app->make(MediaPolicy::class), operations: $app->make(MediaOperationStore::class), conversions: $app->make(ConversionCoordinator::class), options: $app->make(MediaOptions::class), clock: $app->make(ClockInterface::class)));
+        $app->scoped(SqlMediaLibrary::class);
+        $app->alias(SqlMediaLibrary::class, MediaLibrary::class);
     }
 
     #[Override]
