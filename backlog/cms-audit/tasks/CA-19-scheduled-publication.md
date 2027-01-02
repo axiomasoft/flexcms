@@ -1,14 +1,14 @@
 # CA-19. Довести публикацию по расписанию до пользователя
 
-**Приоритет:** P1. **Зависимости:** [CA-11](CA-11-background-schedule.md). **Владелец:** `packages/publication`.
+**Приоритет:** P1. **Зависимости:** нет (CA-11 закрыта). **Владелец:** `packages/publication`.
 
 ## Доказательство
 
-Обработчик теперь публикует и снимает страницы верно, см. [done.md](../done.md). Но вызвать его нельзя: [`ScheduledReleasePlanner`](../../../packages/publication/src/Scheduling/ScheduledReleasePlanner.php) не использует ни панель, ни операция, а `flex:scheduler:sweep` не стоит в расписании.
+Обработчик теперь публикует и снимает страницы верно, см. [done.md](../done.md). `flex:scheduler:sweep` стоит в расписании (CA-11). Но вызвать планировщик из UI или операции нельзя: [`ScheduledReleasePlanner`](../../../packages/publication/src/Scheduling/ScheduledReleasePlanner.php) не использует ни панель, ни операция.
 
 ## Минимальное изменение
 
-1. Запуск `flex:scheduler:sweep` из CA-11.
+1. ~~Запуск `flex:scheduler:sweep` из CA-11.~~ Сделано в CA-11.
 2. Операция `cms.release.schedule` с параметрами `at`, `documentId`, `withdraw`. Право `cms.publication.publish`, для ИИ запрещена так же, как `cms.release.publish`.
 3. Действие «Запланировать» на странице публикации вызывает эту операцию.
 4. `DataScope` планировщик получает сам через `DataScopeFactory`. Сейчас его обязан собрать вызывающий.

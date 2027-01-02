@@ -45,6 +45,17 @@ All verification commands run inside the pinned runtime `flexcms-t01:p1` (`PHP 8
 - [ ] `bootstrap/cache/flex-topology.php` compiled with zero closures; `#[AllowInTransaction]` verified local-only across all profiles.
 - [ ] `bootstrap/cache/flex-admin-assets.php` compiled with SRI digests for `renderHook(HEAD_END)` CSP-nonce injection.
 - [ ] Queue workers running for: media derivative transforms, 5-stage media GC, outbox relay (`ClassicOutboxDriver` / `PartitionedPgOutboxDriver`), scheduled publishing, forms retention pruning, search indexing, and async import jobs.
+- [ ] Single host cron entry `* * * * * php artisan schedule:run` active (multi-tenant deployments must iterate each trusted tenant connection explicitly). Background commands by owner:
+
+| Command | Mode | Owner / Config |
+|---|---|---|
+| `flex:events:work --once` | Scheduled (`* * * * *`, `withoutOverlapping`) | `core/foundation` (`ConsoleRegistrar`) |
+| `flex:approvals:expire` | Scheduled (`*/5 * * * *`, `withoutOverlapping`) | `core/workflow` (`WorkflowServiceProvider`) |
+| `flex:scheduler:sweep` | Scheduled (`* * * * *`, `withoutOverlapping`) | `core/scheduler` (`flex-scheduler.sweep_cron`; `null` disables when external cron is used) |
+| `flex:media:sweep` | Scheduled (`*/5 * * * *`, `withoutOverlapping`) | `core/dam` (`flex-media.sweep_cron`; `null` disables when external cron is used) |
+| `flex:notifications:sweep`, `flex:workflow:sweep`, `flex:webhooks:deliver`, `flex:custom-fields:work`, `flex:operations:bulk-work`, `flex:tenancy:wakeup-root-sweep` | Optional worker / external cron when capability is enabled | Respective package owner |
+| `flex:search:work {entity} {generation}` | On-demand only (requires explicit arguments, never blind cron) | `core/search` |
+| `flex:audit:prune`, `flex:messaging:prune`, `flex:messaging:prune-pubsub`, `flex:notifications:prune`, `flex:operations:prune`, `flex:webhooks:prune` | Optional retention cron by policy | Respective package owner |
 - [ ] `AzGuardPlugin::enforce(true)` and `PackmanFilamentPlugin::enforce(true)` active; unknown `Host` header or mismatched `app_id` returns `421 Misdirected Request`.
 - [ ] `php artisan flex:doctor` returns exit `0` and `php artisan flex:theme:audit --strict` reports zero unverified override drift.
 

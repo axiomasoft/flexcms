@@ -7,6 +7,7 @@ namespace Tests\Feature\Core;
 use DateTimeImmutable;
 use DateTimeZone;
 use Flex\Dam\Internal\Support\MediaConfigSection;
+use Flex\Dam\Internal\Support\MediaOptions;
 use Flex\Dam\MediaServiceProvider;
 use Flex\Foundation\Context\ConfiguredInstallation;
 use Flex\Foundation\Context\Contracts\DataScopeFactory;
@@ -177,7 +178,7 @@ final class BackgroundScheduleTest extends AssembledAppTestCase
         $this->app['config']->set('flex-scheduler.sweep_cron', null);
         $this->app['config']->set('flex-media.sweep_cron', null);
         $this->app->forgetInstance(SchedulerOptions::class);
-        $this->app->forgetInstance(\Flex\Dam\Internal\Support\MediaOptions::class);
+        $this->app->forgetInstance(MediaOptions::class);
         $this->app->forgetInstance(Schedule::class);
 
         $fresh = new Schedule;

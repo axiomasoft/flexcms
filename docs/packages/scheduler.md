@@ -45,9 +45,10 @@ $result = $scheduler->schedule($request);
 | [`tenant/2026_10_01_140020_add_due_time_index.php`](../../core/scheduler/database/migrations/tenant/2026_10_01_140020_add_due_time_index.php) | — |
 
 <details>
-<summary>Связанные тесты (3)</summary>
+<summary>Связанные тесты (4)</summary>
 
 - [`tests/Feature/Core/AmbientContextIsolationTest.php`](../../tests/Feature/Core/AmbientContextIsolationTest.php)
+- [`tests/Feature/Core/BackgroundScheduleTest.php`](../../tests/Feature/Core/BackgroundScheduleTest.php)
 - [`tests/Feature/Core/EditionCompositionBindingsTest.php`](../../tests/Feature/Core/EditionCompositionBindingsTest.php)
 - [`tests/Unit/Core/CorePackagesSmokeTest.php`](../../tests/Unit/Core/CorePackagesSmokeTest.php)
 
