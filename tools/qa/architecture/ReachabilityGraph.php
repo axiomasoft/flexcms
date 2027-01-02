@@ -459,14 +459,6 @@ final class ReachabilityGraph
         return $files;
     }
 
-    /** @param array<string, mixed> $data */
-    private static function stringField(array $data, string $key): string
-    {
-        $value = $data[$key] ?? null;
-
-        return is_string($value) ? $value : '';
-    }
-
     /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>

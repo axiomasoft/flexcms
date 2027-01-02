@@ -67,7 +67,8 @@ final class ArchitectureMetrics
                 }
             }
         }
-        $unreachable = ReachabilityGraph::reportUnreachable(getcwd() ?: '.');
+        $cwd = getcwd();
+        $unreachable = ReachabilityGraph::reportUnreachable(is_string($cwd) ? $cwd : '.');
         $packages = [];
         foreach ($imports as $package => $edges) {
             $members = array_intersect_key($files, array_filter($owners, static fn (string $owner): bool => $owner === $package));
