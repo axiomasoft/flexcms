@@ -11,6 +11,7 @@ use Flex\Content\ContentManager;
 use Flex\Content\Data\PageCreation;
 use Flex\Content\Documents\DocumentManager;
 use Flex\Content\Documents\DraftDocument;
+use Flex\Content\Documents\NewDocument;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\PageBody;
 use Flex\Content\Documents\SectionBody;
@@ -131,9 +132,13 @@ final readonly class PageDraftTransfer
 
             $this->jobs->createJob($ctx, 'import', $intent, 'running', $jobId);
             $node = $creation->key->nodeId;
-            $created = $this->documents->create(
-                $ctx, $node, NodeKind::Page, $ctx->locale, $creation->body->slug, $page->metadata['title'],
-            );
+            $created = $this->documents->create($ctx, new NewDocument(
+                handle: $node,
+                kind: NodeKind::Page,
+                locale: $ctx->locale,
+                slug: $creation->body->slug,
+                title: $page->metadata['title'],
+            ));
             $initial = new DraftDocument(1, 1, NodeKind::Page, $creation->key, 0, null, $creation->body);
             $this->content->saveDraft($ctx, $actor, new DraftPatch(
                 $node, $ctx->locale, 0, 'core.text-media', 'page-text-'.$jobId, $page->operations,

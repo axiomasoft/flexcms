@@ -6,6 +6,7 @@ namespace Tests\Feature\Publication;
 
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Content\Documents\DocumentManager;
+use Flex\Content\Documents\NewDocument;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Editing\PageSeoPatch;
 use Flex\Content\Internal\ContentAuthorizer;
@@ -51,7 +52,7 @@ final class AuthoringAndReleaseJourneyTest extends PublicationTestCase
 
         // Step 2: Create document & save draft d1 -> d2
         $manager = new DocumentManager($conn);
-        $created = $manager->create($ctx, $docVec['handle'], NodeKind::Page, $docVec['locale'], $docVec['slug'], 'Доставка', seoMeta: $docVec['seo'], documentId: $docVec['documentId']);
+        $created = $manager->create($ctx, new NewDocument(handle: $docVec['handle'], kind: NodeKind::Page, locale: $docVec['locale'], slug: $docVec['slug'], title: 'Доставка', seoMeta: $docVec['seo'], documentId: $docVec['documentId']));
         $docId = (string) $created['documentId'];
 
         $allowAll = new class implements AccessChecker

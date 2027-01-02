@@ -20,6 +20,7 @@ use Flex\Content\Blueprints\Compiler\CompileType;
 use Flex\Content\Blueprints\Field;
 use Flex\Content\Blueprints\TypeDefinition;
 use Flex\Content\Documents\DocumentManager;
+use Flex\Content\Documents\NewDocument;
 use Flex\Content\Documents\NodeKind;
 use Flex\Dam\Contracts\AssetManager;
 use Flex\Dam\Data\AssetUpload;
@@ -949,9 +950,9 @@ PHP);
         $weeklyId = (string) Str::uuid7();
         $deliveryId = (string) Str::uuid7();
 
-        $documents->create($s1, 'home', NodeKind::Page, 'ru', 'home', 'Home', documentId: $homeId, status: 'published');
-        $documents->create($s1, 'weekly', NodeKind::Section, 'ru', 'weekly', 'Weekly', documentId: $weeklyId, status: 'published');
-        $documents->create($s1, 'delivery', NodeKind::Page, 'ru', 'delivery', 'Delivery', blueprintKey: 'article', parentId: $homeId, documentId: $deliveryId, status: 'published');
+        $documents->create($s1, new NewDocument(handle: 'home', kind: NodeKind::Page, locale: 'ru', slug: 'home', title: 'Home', documentId: $homeId, status: 'published'));
+        $documents->create($s1, new NewDocument(handle: 'weekly', kind: NodeKind::Section, locale: 'ru', slug: 'weekly', title: 'Weekly', documentId: $weeklyId, status: 'published'));
+        $documents->create($s1, new NewDocument(handle: 'delivery', kind: NodeKind::Page, locale: 'ru', slug: 'delivery', title: 'Delivery', blueprintKey: 'article', parentId: $homeId, documentId: $deliveryId, status: 'published'));
 
         $rHome = $seed->sealed($s1, $homeId, ['format' => 1, 'schemaVersion' => 1, 'slug' => 'home', 'slots' => []], 's1-home');
 
@@ -1033,11 +1034,11 @@ PHP);
         $subSecId = (string) Str::uuid7();
         $uuidHandle = (string) Str::uuid7();
 
-        $documents->create($s1, $uuidHandle, NodeKind::Page, 'fr', 'accueil', 'Accueil', documentId: $homeId, status: 'published');
-        $documents->create($s1, 'tarifs', NodeKind::Page, 'fr', 'tarifs', 'Tarifs', parentId: $homeId, documentId: $childId, status: 'published');
-        $documents->create($s1, 'nav', NodeKind::Menu, 'fr', 'nav', 'Nav', documentId: $menuId, status: 'published');
-        $documents->create($s1, 'base-sec', NodeKind::Section, 'fr', 'base-sec', 'Base Sec', documentId: $baseSecId, status: 'published');
-        $documents->create($s1, 'sub-sec', NodeKind::Section, 'fr', 'sub-sec', 'Sub Sec', documentId: $subSecId, status: 'published');
+        $documents->create($s1, new NewDocument(handle: $uuidHandle, kind: NodeKind::Page, locale: 'fr', slug: 'accueil', title: 'Accueil', documentId: $homeId, status: 'published'));
+        $documents->create($s1, new NewDocument(handle: 'tarifs', kind: NodeKind::Page, locale: 'fr', slug: 'tarifs', title: 'Tarifs', parentId: $homeId, documentId: $childId, status: 'published'));
+        $documents->create($s1, new NewDocument(handle: 'nav', kind: NodeKind::Menu, locale: 'fr', slug: 'nav', title: 'Nav', documentId: $menuId, status: 'published'));
+        $documents->create($s1, new NewDocument(handle: 'base-sec', kind: NodeKind::Section, locale: 'fr', slug: 'base-sec', title: 'Base Sec', documentId: $baseSecId, status: 'published'));
+        $documents->create($s1, new NewDocument(handle: 'sub-sec', kind: NodeKind::Section, locale: 'fr', slug: 'sub-sec', title: 'Sub Sec', documentId: $subSecId, status: 'published'));
 
         $rHome = $seed->sealed($s1, $homeId, ['format' => 1, 'schemaVersion' => 1, 'slug' => 'accueil', 'slots' => []], 'm-home');
         $rChild = $seed->sealed($s1, $childId, ['format' => 1, 'schemaVersion' => 1, 'slug' => 'tarifs', 'slots' => []], 'm-child');

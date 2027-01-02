@@ -20,6 +20,7 @@ use Flex\Content\Blueprints\Field;
 use Flex\Content\Blueprints\TypeDefinition;
 use Flex\Content\Documents\CollectReferences;
 use Flex\Content\Documents\DocumentManager;
+use Flex\Content\Documents\NewDocument;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\ReferenceEntry;
 use Flex\Content\ImportRevision;
@@ -283,9 +284,9 @@ final class SiteBundleRoundTripTest extends TestCase
         $weeklyId = (string) Str::uuid7();
         $deliveryId = (string) Str::uuid7();
 
-        $documents->create($s1, 'home', NodeKind::Page, 'ru', 'home', 'Главная', documentId: $homeId, status: 'published');
-        $documents->create($s1, 'weekly', NodeKind::Section, 'ru', 'weekly', 'Недельный блок', documentId: $weeklyId, status: 'published');
-        $documents->create($s1, 'delivery', NodeKind::Page, 'ru', 'delivery', 'Доставка', blueprintKey: 'article', parentId: $homeId, documentId: $deliveryId, status: 'published');
+        $documents->create($s1, new NewDocument(handle: 'home', kind: NodeKind::Page, locale: 'ru', slug: 'home', title: 'Главная', documentId: $homeId, status: 'published'));
+        $documents->create($s1, new NewDocument(handle: 'weekly', kind: NodeKind::Section, locale: 'ru', slug: 'weekly', title: 'Недельный блок', documentId: $weeklyId, status: 'published'));
+        $documents->create($s1, new NewDocument(handle: 'delivery', kind: NodeKind::Page, locale: 'ru', slug: 'delivery', title: 'Доставка', blueprintKey: 'article', parentId: $homeId, documentId: $deliveryId, status: 'published'));
 
         $seed->sealed($s1, $homeId, [
             'format' => 1, 'schemaVersion' => 1, 'slug' => 'home', 'slots' => [], 'seo' => ['title' => 'withdrawn'],

@@ -12,6 +12,7 @@ use Flex\Content\CreatePage;
 use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\DocumentManager;
 use Flex\Content\Documents\DraftDocument;
+use Flex\Content\Documents\NewDocument;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\SectionBody;
 use Flex\Content\Editing\DraftPatch;
@@ -97,7 +98,7 @@ final class SaveDraftTest extends AssembledAppTestCase
         $documents = new DocumentManager(DB::connection());
         $save = $this->app->make(SaveDraft::class);
         foreach (['draft', 'sealed'] as $handle) {
-            $documents->create($scope, $handle, NodeKind::Section, 'ru', $handle, $handle);
+            $documents->create($scope, new NewDocument(handle: $handle, kind: NodeKind::Section, locale: 'ru', slug: $handle, title: $handle));
             $draft = new DraftDocument(1, 1, NodeKind::Section, new DocumentKey($scope, $handle, 'ru'), 0, null,
                 new SectionBody(['heading' => 'First', 'text' => 'Body']));
             $save->handle($scope, $staff, new DraftPatch($handle, 'ru', 0, 'r1', $handle, []), $draft);

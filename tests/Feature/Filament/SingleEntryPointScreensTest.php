@@ -18,6 +18,7 @@ use AzGuard\Panels\PanelBuilder;
 use AzGuard\Roles\Attributes\Role;
 use AzGuard\Roles\BaseRole;
 use Flex\Content\Documents\DocumentManager;
+use Flex\Content\Documents\NewDocument;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Filament\PageResource;
 use Flex\Content\Models\Document;
@@ -424,7 +425,7 @@ final class SingleEntryPointScreensTest extends AssembledAppTestCase
     private function createDraftPage(string $id, string $handle, StaffUser $staff): void
     {
         $scope = $this->app->make(ExecutionContext::class);
-        (new DocumentManager(DB::connection()))->create($scope, $handle, NodeKind::Page, 'ru', $handle, 'Active', documentId: $id);
+        (new DocumentManager(DB::connection()))->create($scope, new NewDocument(handle: $handle, kind: NodeKind::Page, locale: 'ru', slug: $handle, title: 'Active', documentId: $id));
         (new SeedDocuments(DB::connection(), $staff->id))->draft($scope, $id, [
             'nodeId' => $handle,
             'locale' => 'ru',

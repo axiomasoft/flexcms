@@ -20,51 +20,36 @@ final readonly class DocumentManager
     ) {}
 
     /**
-     * @param  array<string, mixed>  $seoMeta
-     * @param  array<string, mixed>  $customAttrs
      * @return array<string, mixed>
      */
-    public function create(
-        ExecutionContext $ctx,
-        string $handle,
-        NodeKind $kind,
-        string $locale,
-        string $slug,
-        string $title,
-        ?string $blueprintKey = null,
-        ?string $parentId = null,
-        array $seoMeta = [],
-        array $customAttrs = [],
-        ?string $documentId = null,
-        int $sortOrder = 0,
-        string $status = 'draft',
-    ): array {
+    public function create(ExecutionContext $ctx, NewDocument $document): array
+    {
         $siteId = $ctx->scope->scopeId;
-        $id = $documentId !== null ? strtolower($documentId) : (string) Str::uuid7();
+        $id = $document->documentId !== null ? strtolower($document->documentId) : (string) Str::uuid7();
         if (! Str::isUuid($id)) {
             throw new ContentException('invalid_document_id', 422, "Document ID '{$id}' must be a valid UUID.");
         }
-        if ($handle === '' || strlen($handle) > 96) {
-            throw new ContentException('invalid_handle', 422, "Document handle '{$handle}' is invalid.");
+        if ($document->handle === '' || strlen($document->handle) > 96) {
+            throw new ContentException('invalid_handle', 422, "Document handle '{$document->handle}' is invalid.");
         }
-        if ($locale === '' || strlen($locale) > 16) {
-            throw new ContentException('invalid_locale', 422, "Document locale '{$locale}' is invalid.");
+        if ($document->locale === '' || strlen($document->locale) > 16) {
+            throw new ContentException('invalid_locale', 422, "Document locale '{$document->locale}' is invalid.");
         }
 
-        $seoJson = json_encode($seoMeta === [] ? new stdClass : $seoMeta, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-        $attrsJson = json_encode($customAttrs === [] ? new stdClass : $customAttrs, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        $seoJson = json_encode($document->seoMeta === [] ? new stdClass : $document->seoMeta, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        $attrsJson = json_encode($document->customAttrs === [] ? new stdClass : $document->customAttrs, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 
-        $this->connection->transaction(function () use ($ctx, $siteId, $id, $handle, $kind, $blueprintKey, $parentId, $sortOrder, $locale, $slug, $title, $seoJson, $attrsJson, $status): void {
+        $this->connection->transaction(function () use ($ctx, $siteId, $id, $document, $seoJson, $attrsJson): void {
             $now = gmdate('Y-m-d H:i:s.u+00');
             $this->connection->table('cms_documents')->insert([
                 'installation_id' => $ctx->installationId,
                 'site_id' => $siteId,
                 'document_id' => $id,
-                'handle' => $handle,
-                'kind' => $kind->value,
-                'blueprint_key' => $blueprintKey,
-                'parent_id' => $parentId,
-                'sort_order' => $sortOrder,
+                'handle' => $document->handle,
+                'kind' => $document->kind->value,
+                'blueprint_key' => $document->blueprintKey,
+                'parent_id' => $document->parentId,
+                'sort_order' => $document->sortOrder,
                 'lock_version' => 1,
                 'created_at' => $now,
                 'updated_at' => $now,
@@ -74,7 +59,7 @@ final readonly class DocumentManager
                 'INSERT INTO cms_document_variants
                     (installation_id, site_id, document_id, locale, slug, title, seo_meta, custom_attrs, status, updated_at)
                  VALUES (?, ?, ?, ?, ?, ?, CAST(? AS jsonb), CAST(? AS jsonb), ?, clock_timestamp())',
-                [$ctx->installationId, $siteId, $id, $locale, $slug, $title, $seoJson, $attrsJson, $status],
+                [$ctx->installationId, $siteId, $id, $document->locale, $document->slug, $document->title, $seoJson, $attrsJson, $document->status],
             );
         });
 
@@ -82,38 +67,26 @@ final readonly class DocumentManager
             'installationId' => $ctx->installationId,
             'siteId' => $siteId,
             'documentId' => $id,
-            'handle' => $handle,
-            'kind' => $kind->value,
-            'blueprintKey' => $blueprintKey,
-            'parentId' => $parentId,
-            'sortOrder' => $sortOrder,
-            'locale' => $locale,
-            'slug' => $slug,
-            'title' => $title,
-            'seoMeta' => $seoMeta,
-            'customAttrs' => $customAttrs,
-            'status' => $status,
+            'handle' => $document->handle,
+            'kind' => $document->kind->value,
+            'blueprintKey' => $document->blueprintKey,
+            'parentId' => $document->parentId,
+            'sortOrder' => $document->sortOrder,
+            'locale' => $document->locale,
+            'slug' => $document->slug,
+            'title' => $document->title,
+            'seoMeta' => $document->seoMeta,
+            'customAttrs' => $document->customAttrs,
+            'status' => $document->status,
         ];
     }
 
-    /**
-     * @param  ?array<string, mixed>  $seoMeta
-     * @param  ?array<string, mixed>  $customAttrs
-     */
-    public function updateVariant(
-        ExecutionContext $ctx,
-        string $documentId,
-        string $locale,
-        string $slug,
-        string $title,
-        ?array $seoMeta = null,
-        ?array $customAttrs = null,
-        string $status = 'draft',
-    ): void {
+    public function updateVariant(ExecutionContext $ctx, string $documentId, DocumentVariantUpdate $variant): void
+    {
         $siteId = $ctx->scope->scopeId;
-        $existing = $this->findVariant($ctx, $documentId, $locale);
-        $seoValue = $seoMeta ?? (is_array($existing['seoMeta'] ?? null) ? $existing['seoMeta'] : []);
-        $attrsValue = $customAttrs ?? (is_array($existing['customAttrs'] ?? null) ? $existing['customAttrs'] : []);
+        $existing = $this->findVariant($ctx, $documentId, $variant->locale);
+        $seoValue = $variant->seoMeta ?? (is_array($existing['seoMeta'] ?? null) ? $existing['seoMeta'] : []);
+        $attrsValue = $variant->customAttrs ?? (is_array($existing['customAttrs'] ?? null) ? $existing['customAttrs'] : []);
         $seoJson = json_encode($seoValue === [] ? new stdClass : $seoValue, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
         $attrsJson = json_encode($attrsValue === [] ? new stdClass : $attrsValue, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 
@@ -129,7 +102,7 @@ final readonly class DocumentManager
                 custom_attrs = EXCLUDED.custom_attrs,
                 status = EXCLUDED.status,
                 updated_at = clock_timestamp()',
-            [$ctx->installationId, $siteId, $documentId, $locale, $slug, $title, $seoJson, $attrsJson, $status],
+            [$ctx->installationId, $siteId, $documentId, $variant->locale, $variant->slug, $variant->title, $seoJson, $attrsJson, $variant->status],
         );
     }
 

@@ -7,6 +7,8 @@ namespace Tests\Feature\Content;
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\DocumentManager;
+use Flex\Content\Documents\DocumentVariantUpdate;
+use Flex\Content\Documents\NewDocument;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\PageBody;
 use Flex\Content\Editing\PageSeoPatch;
@@ -93,8 +95,7 @@ final class DraftRoundTripTest extends TestCase
         $ctx = $this->makeContext($docVector['installationId'], $docVector['siteId']);
         $principal = $this->makePrincipal('01950000-0000-7000-8000-000000000099');
         $manager = new DocumentManager($conn);
-        $created = $manager->create(
-            ctx: $ctx,
+        $created = $manager->create($ctx, new NewDocument(
             handle: $docVector['handle'],
             kind: NodeKind::Page,
             locale: $docVector['locale'],
@@ -103,7 +104,7 @@ final class DraftRoundTripTest extends TestCase
             seoMeta: $docVector['seo'],
             customAttrs: ['tier' => 'gold'],
             documentId: $docVector['documentId'],
-        );
+        ));
 
         $docId = (string) $created['documentId'];
         self::assertTrue(Str::isUuid($docId));
@@ -161,13 +162,20 @@ final class DraftRoundTripTest extends TestCase
         $gate->allow = true;
 
         // move & updateVariant & delete on unsealed document
-        $parent = $manager->create($ctx, 'root-folder', NodeKind::Global, 'ru', 'root', 'Root');
+        $parent = $manager->create($ctx, new NewDocument(handle: 'root-folder', kind: NodeKind::Global, locale: 'ru', slug: 'root', title: 'Root'));
         $manager->move($ctx, $docId, (string) $parent['documentId'], 10);
         $moved = $manager->findById($ctx, $docId);
         self::assertSame($parent['documentId'], $moved['parentId'] ?? null);
         self::assertSame(10, $moved['sortOrder'] ?? null);
 
-        $manager->updateVariant($ctx, $docId, 'ru', 'delivery-v2', 'Доставка v2', ['index' => false], ['tier' => 'platinum'], 'in_review');
+        $manager->updateVariant($ctx, $docId, new DocumentVariantUpdate(
+            locale: 'ru',
+            slug: 'delivery-v2',
+            title: 'Доставка v2',
+            seoMeta: ['index' => false],
+            customAttrs: ['tier' => 'platinum'],
+            status: 'in_review',
+        ));
         $variant = $manager->findVariant($ctx, $docId, 'ru');
         self::assertSame('delivery-v2', $variant['slug'] ?? null);
         self::assertSame('in_review', $variant['status'] ?? null);
@@ -182,14 +190,13 @@ final class DraftRoundTripTest extends TestCase
         $ctx = $this->makeContext('01950000-0000-7000-8000-000000000001', '01950000-0000-7000-8000-000000000003');
         $principal = $this->makePrincipal('01950000-0000-7000-8000-000000000099');
         $manager = new DocumentManager($conn);
-        $created = $manager->create(
-            ctx: $ctx,
+        $created = $manager->create($ctx, new NewDocument(
             handle: 'seo-discard',
             kind: NodeKind::Page,
             locale: 'ru',
             slug: 'seo-discard',
             title: 'SEO Discard',
-        );
+        ));
         $docId = (string) $created['documentId'];
 
         $seed = new SeedDocuments($conn, $principal->principalId());

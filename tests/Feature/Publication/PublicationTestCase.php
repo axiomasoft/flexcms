@@ -10,6 +10,7 @@ use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\Documents\CollectReferences;
 use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\DocumentManager;
+use Flex\Content\Documents\NewDocument;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\Revision;
 use Flex\Content\Documents\RevisionKey;
@@ -254,7 +255,7 @@ abstract class PublicationTestCase extends TestCase
         $conn = $this->conn();
         $manager = new DocumentManager($conn);
         if ($manager->findById($ctx, $docId) === null) {
-            $manager->create($ctx, $handle, $kind, $ctx->locale, $slug, $title, documentId: $docId);
+            $manager->create($ctx, new NewDocument(handle: $handle, kind: $kind, locale: $ctx->locale, slug: $slug, title: $title, documentId: $docId));
         }
 
         return (new SeedDocuments($conn, self::AUTHOR_ID))->sealed($ctx, $docId, $docArray, $opKey);
