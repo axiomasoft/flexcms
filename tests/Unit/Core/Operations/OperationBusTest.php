@@ -57,6 +57,7 @@ use Flex\Tools\Contracts\ToolSchemaValidator;
 use Flex\Tools\Data\ToolCall;
 use Flex\Tools\Data\ToolDescriptor;
 use Flex\Tools\Data\ToolResult;
+use Flex\Tools\Internal\AiAgentPolicyGuard;
 use Flex\Tools\Internal\GuardedToolInvoker;
 use Flex\Tools\Internal\ToolDescriptorFactory;
 use Flex\Tools\Internal\ToolOperationResolver;
@@ -245,7 +246,23 @@ final class OperationBusTest extends TestCase
             localTransport: new LocalBusTransport(self::createStub(OperationInvoker::class)),
             wireTransport: new WireBusTransport($wireClient, $headersClient, $wireContextFactory),
         );
-        $adapter = new OperationBusInvokerAdapter($bus);
+        $adapter = new OperationBusInvokerAdapter(
+            bus: $bus,
+            contextResolver: static function (OperationInvocation $invocation): ExecutionContext {
+                $tenantId = $invocation->context->tenant()->id();
+
+                return new ExecutionContext(
+                    installationId: $tenantId,
+                    tenantId: $tenantId,
+                    isolationMode: IsolationMode::Single,
+                    scope: new ScopeDimension($tenantId, 'tenant', $tenantId),
+                    locale: 'en',
+                    channel: 'operation',
+                    restoreEpoch: str_repeat('0', 64),
+                    appId: ExecutionContext::defaultAppIdForInstallation($tenantId),
+                );
+            },
+        );
 
         $op = self::invocation('leads.submit', OperationMode::Command)->operation;
         $api = Api::exposeTool(
@@ -581,6 +598,89 @@ final class OperationBusTest extends TestCase
             self::invocation('cms.release.publish', OperationMode::Command, principal: $aiPrincipal),
             self::execContext(),
         );
+    }
+
+    public function test_ai_forbidden_actions_single_owner_blocks_before_idempotency_and_removes_bypass_hooks(): void
+    {
+        self::assertSame(OperationBus::AI_FORBIDDEN_ACTIONS, AiAgentPolicyGuard::FORBIDDEN_CATEGORIES);
+
+        $busCtor = new \ReflectionMethod(OperationBus::class, '__construct');
+        $busParams = array_map(static fn (\ReflectionParameter $p): string => $p->getName(), $busCtor->getParameters());
+        self::assertNotContains('aiPolicyCheck', $busParams);
+
+        $adapterCtor = new \ReflectionMethod(OperationBusInvokerAdapter::class, '__construct');
+        $contextParam = array_find($adapterCtor->getParameters(), static fn (\ReflectionParameter $param): bool => $param->getName() === 'contextResolver');
+        self::assertNotNull($contextParam);
+        self::assertFalse($contextParam->isOptional());
+
+        $transport = $this->createMock(BusTransport::class);
+        $transport->expects(self::exactly(count(OperationBus::AI_FORBIDDEN_ACTIONS)))
+            ->method('dispatch')
+            ->willReturn(new OperationResult(JsonDocuments::capture(['ok' => true])));
+
+        $routes = [];
+        foreach (OperationBus::AI_FORBIDDEN_ACTIONS as $action) {
+            $routes["test.{$action}"] = 'local';
+        }
+        $bus = new OperationBus(
+            routes: new CompiledTopologyRouteResolver($routes),
+            localTransport: $transport,
+        );
+
+        $aiPrincipal = AccessPrincipal::aiAgent(
+            id: UuidV7::generate(),
+            agentClientId: 'bot-1',
+            delegatingUserId: UuidV7::generate(),
+            tenantId: UuidV7::generate(),
+        );
+        $staffPrincipal = AccessPrincipal::staff(UuidV7::generate(), UuidV7::generate());
+
+        foreach (OperationBus::AI_FORBIDDEN_ACTIONS as $action) {
+            $op = new Operation(
+                module: 'flexcms/test',
+                id: "test.{$action}",
+                version: 'v2',
+                method: 'POST',
+                path: "/{$action}",
+                ability: "test.{$action}",
+                handler: TestStandardHandler::class,
+                requestSchema: new JsonDocument('{"type":"object"}'),
+                responseSchema: new JsonDocument('{"type":"object"}'),
+                inputRules: [],
+                successStatus: 200,
+                mode: OperationMode::Command,
+                idempotency: IdempotencyRequirement::Required,
+            );
+
+            try {
+                $bus->dispatch(
+                    new OperationInvocation(
+                        operation: $op,
+                        context: self::requestContext($aiPrincipal),
+                        input: JsonDocuments::capture([]),
+                        parameters: [],
+                        idempotencyKey: null,
+                    ),
+                    self::execContext(),
+                );
+                self::fail("Expected 403 Forbidden for AI action {$action}.");
+            } catch (ApiError $error) {
+                self::assertSame(403, $error->status, "AI action {$action} must fail with 403 before idempotency check.");
+            }
+
+            // Staff principal with a required idempotency key is not blocked by AI stop-list.
+            $res = $bus->dispatch(
+                new OperationInvocation(
+                    operation: $op,
+                    context: self::requestContext($staffPrincipal),
+                    input: JsonDocuments::capture([]),
+                    parameters: [],
+                    idempotencyKey: "staff-key-{$action}",
+                ),
+                self::execContext(),
+            );
+            self::assertSame(['ok' => true], JsonDocuments::array($res->data));
+        }
     }
 
     public function test_operation_bus_resolves_from_container_before_operation_invoker(): void
