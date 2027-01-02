@@ -254,8 +254,10 @@ final readonly class InspectorSelectionController
                 $scope,
                 $viewer,
                 new DraftPatch($node, $page->locale, $version, $activePreview->releaseId, 'inspector-'.bin2hex(random_bytes(12)), $ops),
-                lockedValuesByInstance: $page->lockedValuesByInstance,
-                themeDefaultsByBlock: $page->themeDefaultsByBlock,
+                values: new \Flex\Content\Documents\EffectiveValues(
+                    locked: $page->lockedValuesByInstance,
+                    themeDefaults: $page->themeDefaultsByBlock,
+                ),
             );
         });
         $page->selectedEdit = null;

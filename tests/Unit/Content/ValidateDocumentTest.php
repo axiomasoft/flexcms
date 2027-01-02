@@ -215,7 +215,7 @@ final class ValidateDocumentTest extends TestCase
 
         $this->assertThrowsCode(
             'section_cycle',
-            fn (): ValidatedDocument => $this->validator()->handle($this->scope(), GuestPrincipal::instance(), $section, ['sec-b' => ['values' => ['preset' => 'sec-a']]]),
+            fn (): ValidatedDocument => $this->validator()->handle($this->scope(), GuestPrincipal::instance(), $section, new \Flex\Content\Documents\EffectiveValues(sharedSections: ['sec-b' => ['values' => ['preset' => 'sec-a']]])),
         );
     }
 

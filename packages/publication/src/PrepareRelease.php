@@ -183,7 +183,11 @@ class PrepareRelease
         foreach ($afterRevs as $nodeId => $locales) {
             foreach ($locales as $locale => $rev) {
                 try {
-                    $this->validateDocument->handle($scope, $viewer, $rev->toDraftDocument(0), $sharedValuesByLocale[$locale] ?? [], $effectiveLocked, $effectiveThemeDefaults);
+                    $this->validateDocument->handle($scope, $viewer, $rev->toDraftDocument(0), new \Flex\Content\Documents\EffectiveValues(
+                        locked: $effectiveLocked,
+                        sharedSections: $sharedValuesByLocale[$locale] ?? [],
+                        themeDefaults: $effectiveThemeDefaults,
+                    ));
                 } catch (ContentException $e) {
                     throw new PublicationException($e->errorCode, $e->httpStatus, "Validation failed for {$nodeId} ({$locale}): {$e->getMessage()}", ['nodeId' => $nodeId, 'locale' => $locale], $e);
                 }

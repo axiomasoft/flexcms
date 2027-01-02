@@ -220,7 +220,7 @@ final class ValidateDocumentBench
             scope: $this->scope(),
             viewer: $this->viewer(),
             document: $this->pageDocument(),
-            themeDefaultsByBlock: $this->themeDefaults,
+            values: new \Flex\Content\Documents\EffectiveValues(themeDefaults: $this->themeDefaults),
         );
     }
 

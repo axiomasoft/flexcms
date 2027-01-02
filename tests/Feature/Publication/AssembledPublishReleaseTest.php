@@ -374,7 +374,7 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
             'op' => 'add', 'slot' => 'main', 'instance' => 'welcome', 'type' => 'core.text-media',
             'variant' => 'default', 'preset' => $section, 'overrides' => ['text' => 'Body'],
         ]]));
-        $seal->handle($scope, $staff, new SealRequest($page, 'ru', $draft->version), [$section => $values]);
+        $seal->handle($scope, $staff, new SealRequest($page, 'ru', $draft->version), new \Flex\Content\Documents\EffectiveValues(sharedSections: [$section => $values]));
         $manager->publishChanges($scope, $staff, new ChangeSet(
             null, [$page => ['ru' => 1], $section => ['ru' => 1]], release: 'r1', canonicalDomain: 'main.example.test',
         ), 'initial');

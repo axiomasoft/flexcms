@@ -32,24 +32,17 @@ final class ValidateDocument
         private readonly array $sharedSections = [],
     ) {}
 
-    /**
-     * @param  array<string, array<string, mixed>>  $sharedSectionsOverride
-     * @param  array<string, array<string, mixed>>  $lockedValuesByInstance
-     * @param  array<string, array<string, mixed>>  $themeDefaultsByBlock
-     */
     public function handle(
         ExecutionContext $scope,
         Principal $viewer,
         DraftDocument $document,
-        array $sharedSectionsOverride = [],
-        array $lockedValuesByInstance = [],
-        array $themeDefaultsByBlock = [],
+        EffectiveValues $values = new EffectiveValues,
     ): ValidatedDocument {
         if (! $document->key->scope->equals($scope)) {
             throw new ContentException('site_mismatch', 404, 'DraftDocument scope does not match ExecutionContext.');
         }
 
-        $sections = $sharedSectionsOverride !== [] ? $sharedSectionsOverride : $this->sharedSections;
+        $sections = $values->sharedSections !== [] ? $values->sharedSections : $this->sharedSections;
         $instanceIndex = [];
 
         if ($document->body instanceof PageBody) {
@@ -62,8 +55,8 @@ final class ValidateDocument
                 totalPlacements: $totalPlacements,
                 instanceIndex: $instanceIndex,
                 sections: $sections,
-                lockedValuesByInstance: $lockedValuesByInstance,
-                themeDefaultsByBlock: $themeDefaultsByBlock,
+                lockedValuesByInstance: $values->locked,
+                themeDefaultsByBlock: $values->themeDefaults,
             );
         } elseif ($document->body instanceof SectionBody) {
             $this->validateSectionBody($document->key->nodeId, $document->body, $sections);

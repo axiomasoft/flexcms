@@ -189,8 +189,10 @@ final readonly class ConflictResolutionController
             $scope,
             $context->viewer,
             $patch,
-            lockedValuesByInstance: $page->lockedValuesByInstance,
-            themeDefaultsByBlock: $page->themeDefaultsByBlock,
+            values: new \Flex\Content\Documents\EffectiveValues(
+                locked: $page->lockedValuesByInstance,
+                themeDefaults: $page->themeDefaultsByBlock,
+            ),
         );
     }
 

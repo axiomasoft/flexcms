@@ -84,9 +84,11 @@ final readonly class DraftSaveCoordinator
                         $viewer,
                         $patch,
                         initialDocument: $page->resumeRevision === null ? null : $base,
-                        lockedValuesByInstance: $page->lockedValuesByInstance,
-                        sharedSections: $sections,
-                        themeDefaultsByBlock: $page->themeDefaultsByBlock,
+                        values: new \Flex\Content\Documents\EffectiveValues(
+                            locked: $page->lockedValuesByInstance,
+                            sharedSections: $sections,
+                            themeDefaults: $page->themeDefaultsByBlock,
+                        ),
                     );
                 },
             );
