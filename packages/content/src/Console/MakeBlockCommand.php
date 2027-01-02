@@ -99,9 +99,9 @@ PHP;
 
         $bladeTemplate = <<<BLADE
 <section class="fx-block fx-block--{$kebab}">
-    <h2 class="fx-block__heading">{{ \$view['heading'] ?? '' }}</h2>
-    @if(!empty(\$view['body']))
-        <p class="fx-block__body">{{ \$view['body'] }}</p>
+    <h2 class="fx-block__heading">{{ \$view->heading }}</h2>
+    @if (isset(\$view->body) && \$view->body !== '')
+        <p class="fx-block__body">{{ \$view->body }}</p>
     @endif
 </section>
 
