@@ -15,6 +15,7 @@ use Flex\Foundation\Data\Contracts\DataScopeCodec;
 use Flex\Foundation\Foundation\Contracts\ModuleReferences;
 use Flex\Foundation\Scheduling\Contracts\DueWakeupSource;
 use Flex\Foundation\Scheduling\Contracts\DueWakeupSweeper;
+use Flex\Foundation\Scheduling\Contracts\WakeupReader;
 use Flex\Foundation\Scheduling\Contracts\WakeupScheduleHint;
 use Flex\Foundation\Scheduling\Contracts\WakeupScheduler;
 use Flex\Foundation\Scheduling\Data\WakeupHandlerDefinition;
@@ -71,6 +72,7 @@ final class WakeupBindingsRegistrar implements PackageRegistrar
                 clock: $app->make(ClockInterface::class),
             ),
         );
+        $app->alias(WakeupScheduler::class, WakeupReader::class);
         $app->scoped(DueWakeupSweeper::class, static fn (Application $app): SweepRunner => new SweepRunner(
             databases: $app->make(DatabaseManager::class),
             contexts: $app->make(TenantContextResolver::class),

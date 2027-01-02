@@ -11,9 +11,11 @@ use Flex\Foundation\Context\Contracts\WorkScopeRunner;
 use Flex\Foundation\Context\Data\TenantContext;
 use Flex\Foundation\Data\Data\DataScope;
 use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\Foundation\Scheduling\Contracts\WakeupReader;
 use Flex\Foundation\Scheduling\Contracts\WakeupScheduleHint;
 use Flex\Foundation\Scheduling\Contracts\WakeupScheduler;
 use Flex\Foundation\Scheduling\Data\CancelResult;
+use Flex\Foundation\Scheduling\Data\ScheduledWakeup;
 use Flex\Foundation\Scheduling\Data\ScheduleResult;
 use Flex\Foundation\Scheduling\Data\WakeupIdentity;
 use Flex\Foundation\Scheduling\Data\WakeupRequest;
@@ -26,7 +28,7 @@ use Psr\Clock\ClockInterface;
 use RuntimeException;
 
 #[Internal]
-final readonly class SqlWakeupScheduler implements WakeupScheduler
+final readonly class SqlWakeupScheduler implements WakeupReader, WakeupScheduler
 {
     /** @param list<WakeupScheduleHint> $hints */
     public function __construct(
@@ -147,6 +149,62 @@ final readonly class SqlWakeupScheduler implements WakeupScheduler
 
                 return new CancelResult($status);
             });
+        });
+    }
+
+    /**
+     * @param  list<string>  $kinds
+     * @return list<ScheduledWakeup>
+     */
+    public function listPending(DataScope $scope, array $kinds, int $limit = 100): array
+    {
+        if ($kinds === [] || $limit < 1) {
+            return [];
+        }
+
+        $capped = min($limit, 500);
+        $this->current->assert($scope);
+
+        return $this->runner->run(scope: $scope, work: function () use ($scope, $kinds, $capped): array {
+            $db = $this->databases->connection();
+            $this->current->assert(scope: $scope, connection: $db);
+
+            $expectedScope = $this->input->scope($scope);
+            $rows = $db->table('sys_wakeup_requests')
+                ->where('account_id', $scope->accountId)
+                ->where('account_incarnation', $scope->accountIncarnation)
+                ->where('workspace_scope_key', WakeupInput::workspace($scope))
+                ->whereIn('kind', $kinds)
+                ->whereIn('status', ['pending', 'retry-scheduled'])
+                ->orderBy('fire_at')
+                ->orderBy('id')
+                ->limit($capped)
+                ->get(['id', 'kind', 'request_key', 'fire_at', 'status', 'data_scope', 'payload']);
+
+            $items = [];
+            foreach ($rows as $row) {
+                $stored = TypedValue::map(json_decode(TypedValue::text($row->data_scope), true, flags: JSON_THROW_ON_ERROR));
+                ksort($stored, SORT_STRING);
+                if ($stored !== $expectedScope) {
+                    continue;
+                }
+
+                $decoded = json_decode(TypedValue::text($row->payload), true, flags: JSON_THROW_ON_ERROR);
+                $data = is_array($decoded) && is_array($decoded['data'] ?? null)
+                    ? TypedValue::map($decoded['data'])
+                    : [];
+
+                $items[] = new ScheduledWakeup(
+                    id: TypedValue::text($row->id),
+                    kind: TypedValue::text($row->kind),
+                    requestKey: TypedValue::text($row->request_key),
+                    fireAt: WakeupInput::instant($row->fire_at),
+                    status: TypedValue::text($row->status),
+                    payload: $data,
+                );
+            }
+
+            return $items;
         });
     }
 

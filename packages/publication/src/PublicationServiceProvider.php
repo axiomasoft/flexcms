@@ -13,10 +13,13 @@ use Flex\Extensions\Contracts\PublicationHeadReader;
 use Flex\Extensions\ReadGrant;
 use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Foundation\Context\ContextStateHolder;
+use Flex\Foundation\Context\Contracts\DataScopeFactory;
 use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Foundation\Contracts\DoctorCheck;
 use Flex\Foundation\Messaging\Contracts\MessageContractRegistry;
+use Flex\Foundation\Scheduling\Contracts\WakeupReader;
 use Flex\Foundation\Scheduling\Contracts\WakeupScheduler;
 use Flex\Foundation\Scheduling\Data\WakeupHandlerDefinition;
 use Flex\Kernel\Runtime\WorkerStateRegistry;
@@ -308,7 +311,12 @@ final class PublicationServiceProvider extends ServiceProvider
     public function boot(): void
     {
         if ($this->app->bound(WakeupScheduler::class)) {
-            $this->app->bind(ScheduledReleasePlanner::class);
+            $this->app->bind(ScheduledReleasePlanner::class, static fn (Application $app): ScheduledReleasePlanner => new ScheduledReleasePlanner(
+                scheduler: $app->make(WakeupScheduler::class),
+                scopeFactory: $app->bound(DataScopeFactory::class) ? $app->make(DataScopeFactory::class) : null,
+                tenantContexts: $app->bound(TenantContextResolver::class) ? $app->make(TenantContextResolver::class) : null,
+                reader: $app->bound(WakeupReader::class) ? $app->make(WakeupReader::class) : null,
+            ));
         }
         if ($this->app->bound('view')) {
             $this->app->make('view')->addNamespace('publication-admin', __DIR__.'/../resources/views');
