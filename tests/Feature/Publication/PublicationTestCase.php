@@ -13,10 +13,7 @@ use Flex\Content\Documents\DocumentManager;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\Revision;
 use Flex\Content\Documents\RevisionKey;
-use Flex\Content\Documents\ValidatedDocument;
-use Flex\Content\Editing\DocumentDraftPatch;
 use Flex\Content\Internal\DocumentRows;
-use Flex\Content\SaveDraft;
 use Flex\Foundation\Audit\Contracts\AuditLogger;
 use Flex\Foundation\Audit\Data\AuditEntry;
 use Flex\Foundation\Context\Contracts\Principal;
@@ -64,6 +61,7 @@ use Illuminate\Support\Str;
 use Packman\Schema\Laravel\PackmanMigration;
 use PHPUnit\Framework\TestCase;
 use Tenant\Enums\IsolationMode;
+use Tests\Support\SeedDocuments;
 use Tests\Support\TestEnvironment;
 
 abstract class PublicationTestCase extends TestCase
@@ -256,57 +254,14 @@ abstract class PublicationTestCase extends TestCase
         if ($manager->findById($ctx, $docId) === null) {
             $manager->create($ctx, $handle, $kind, $ctx->locale, $slug, $title, documentId: $docId);
         }
-        $saver = SaveDraft::forConnection($conn, $this->makeAccessChecker());
-        $draftRow = $conn->table('cms_drafts')
-            ->where('installation_id', $ctx->installationId)
-            ->where('site_id', $ctx->scope->scopeId)
-            ->where('document_id', $docId)
-            ->where('locale', $ctx->locale)
-            ->first(['version']);
-        $expectedVersion = is_object($draftRow) && property_exists($draftRow, 'version') && is_numeric($draftRow->version)
-            ? (int) $draftRow->version
-            : 0;
 
-        $saver->saveDocument($ctx, new DocumentDraftPatch(
-            documentId: $docId,
-            locale: $ctx->locale,
-            expectedVersion: $expectedVersion,
-            operationKey: $opKey,
-            patch: ['format' => 1, 'schemaVersion' => 1, 'nodeId' => $docId, 'locale' => $ctx->locale] + $docArray,
-        ), $this->makePrincipal());
-
-        return $this->sealDraft($ctx, $docId, $kind);
+        return (new SeedDocuments($conn, self::AUTHOR_ID))->sealed($ctx, $docId, $docArray, $opKey);
     }
 
-    /**
-     * Seals through the repository that the application reads, not as an arbitrary JSON row.
-     *
-     * @return array{documentId: string, locale: string, revision: int, documentHash: string, referenceCount: int}
-     */
-    protected function sealDraft(ExecutionContext $ctx, string $docId, NodeKind $kind = NodeKind::Page): array
+    /** @return array{documentId: string, locale: string, revision: int, documentHash: string, referenceCount: int} */
+    protected function sealDraft(ExecutionContext $ctx, string $docId): array
     {
-        $rows = new DocumentRows($this->conn());
-        $key = new DocumentKey($ctx, $docId, $ctx->locale);
-        $document = $rows->readDraft($ctx, $key) ?? throw new \LogicException('The draft was not saved.');
-        $revisionKey = new RevisionKey($key, $rows->latestRevisionNumber($ctx, $key) + 1);
-        $hash = $document->canonicalHash($revisionKey->label($kind));
-        $references = (new CollectReferences)->handle($ctx, new ValidatedDocument($document, $hash), $revisionKey);
-        $rows->append($ctx, new Revision(
-            key: $revisionKey,
-            format: $document->format,
-            schemaVersion: $document->schemaVersion,
-            kind: $kind,
-            body: $document->body,
-            authorId: self::AUTHOR_ID,
-            source: 'draft:v'.$document->version,
-            documentHash: $hash,
-            createdAt: new \DateTimeImmutable('now', new \DateTimeZone('UTC')),
-        ), $references);
-
-        return [
-            'documentId' => $docId, 'locale' => $ctx->locale, 'revision' => $revisionKey->revision,
-            'documentHash' => $hash, 'referenceCount' => $references->count(),
-        ];
+        return (new SeedDocuments($this->conn(), self::AUTHOR_ID))->seal($ctx, $docId);
     }
 
     protected function makeAuditLogger(): AuditLogger

@@ -7,7 +7,7 @@ namespace Flex\Bundle\SiteBundle;
 use Flex\Bundle\Exceptions\BundleException;
 use Flex\Bundle\Persistence\BundleJobRepository;
 use Flex\Content\Blueprints\BlueprintRepository;
-use Flex\Content\SealRevision;
+use Flex\Content\Contracts\DocumentRepository;
 use Flex\Dam\Contracts\AssetManager;
 use Flex\Forms\FormsRepository;
 use Flex\Foundation\Context\ExecutionContext;
@@ -30,7 +30,7 @@ final readonly class SiteBundleExporter
         private ConnectionInterface $connection,
         private BundleJobRepository $jobs,
         private BlueprintRepository $blueprints,
-        private SealRevision $sealRevision,
+        private DocumentRepository $documents,
         private AssetManager $assets,
         private PlacementRepository $placements,
         private ReleaseRepository $releases,
@@ -286,6 +286,15 @@ final readonly class SiteBundleExporter
             [$ctx->installationId, $siteId],
         );
 
+        // One map holds one revision per document and locale, so history is read layer by layer.
+        $layers = [];
+        foreach ($rows as $row) {
+            if ($row instanceof stdClass && is_string($row->document_id ?? null) && is_string($row->locale ?? null) && is_numeric($row->revision ?? null)) {
+                $layers[(int) $row->revision][strtolower($row->document_id)][$row->locale] = (int) $row->revision;
+            }
+        }
+        $references = array_map(fn (array $layer): array => $this->documents->readReferences($ctx, $layer), $layers);
+
         $out = [];
         foreach ($rows as $row) {
             if (! $row instanceof stdClass || ! is_string($row->document_id ?? null)) {
@@ -295,7 +304,6 @@ final readonly class SiteBundleExporter
             $locale = is_string($row->locale ?? null) ? $row->locale : '';
             $revNo = is_numeric($row->revision ?? null) ? (int) $row->revision : 1;
             $docDecoded = json_decode(is_string($row->document ?? null) ? $row->document : '{}', true);
-            $refs = $this->sealRevision->readReferences($ctx, $docId, $locale, $revNo, "{$docId}/r{$revNo}");
 
             $out[] = [
                 'documentId' => $docId,
@@ -306,7 +314,7 @@ final readonly class SiteBundleExporter
                 'document' => is_array($docDecoded) ? $docDecoded : [],
                 'source' => is_string($row->source ?? null) ? $row->source : 'draft',
                 'documentHash' => is_string($row->document_hash ?? null) ? $row->document_hash : '',
-                'references' => $refs->toArray(),
+                'references' => $references[$revNo][$docId][$locale]->toArray(),
             ];
         }
 

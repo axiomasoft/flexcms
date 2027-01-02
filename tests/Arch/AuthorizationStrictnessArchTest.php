@@ -7,8 +7,10 @@ namespace Tests\Arch;
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Chat\ChatManager;
 use Flex\Content\Editing\MediaPickerController;
+use Flex\Content\ImportRevision;
 use Flex\Content\Internal\ContentAuthorizer;
 use Flex\Content\SaveDraft;
+use Flex\Content\SavePageSeo;
 use Flex\Content\SealRevision;
 use Flex\Forms\Inbox;
 use Flex\Foundation\Context\Contracts\Principal;
@@ -83,8 +85,10 @@ final class AuthorizationStrictnessArchTest extends TestCase
         }
 
         $methods = [
-            [SaveDraft::class, 'saveDocument', 'principal'],
-            [SealRevision::class, 'sealDocument', 'principal'],
+            [SaveDraft::class, 'handle', 'viewer'],
+            [SavePageSeo::class, 'handle', 'viewer'],
+            [ImportRevision::class, 'handle', 'actor'],
+            [SealRevision::class, 'handle', 'viewer'],
             [ContentAuthorizer::class, 'assertAllowed', 'viewer'],
             [PublicationAuthorizer::class, 'assertAllowed', 'viewer'],
             [UpdateSeoMetaOperation::class, 'handle', 'actor'],

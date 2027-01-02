@@ -10,8 +10,10 @@ use Flex\Access\Principal as AccessPrincipal;
 use Flex\Bundle\SiteBundle\BundleManifestV2;
 use Flex\Bundle\SiteBundle\IdRemapper;
 use Flex\Chat\ChatModule;
+use Flex\Content\Internal\ContentAuthorizer;
+use Flex\Content\Internal\DocumentRows;
 use Flex\Content\Operations\SavePageSeoOperation;
-use Flex\Content\SaveDraft;
+use Flex\Content\SavePageSeo;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\Data\AccountRef;
 use Flex\Foundation\Context\Data\TenantContext;
@@ -393,7 +395,7 @@ final class EcosystemUnificationAcceptanceTest extends TestCase
                 return true;
             }
         };
-        $savePageSeo = new SavePageSeoOperation($conn, SaveDraft::forConnection($conn, $allowAll));
+        $savePageSeo = new SavePageSeoOperation(new DocumentRows($conn), new SavePageSeo(new DocumentRows($conn), new ContentAuthorizer($allowAll)));
         $slotHandler = new SeoMetaTabSlot($seoRepo, new UpdateSeoMetaOperation($seoRepo, $allowAll, $savePageSeo), static fn (): Principal => $principal, $savePageSeo);
 
         $productId = '01950000-0000-7000-8000-000000009001';

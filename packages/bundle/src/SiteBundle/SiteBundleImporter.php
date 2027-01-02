@@ -17,10 +17,7 @@ use Flex\Content\Documents\DocumentManager;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\ReferenceEntry;
 use Flex\Content\Documents\ReferenceSet;
-use Flex\Content\Editing\DocumentDraftPatch;
-use Flex\Content\Editing\RevisionRequest;
-use Flex\Content\SaveDraft;
-use Flex\Content\SealRevision;
+use Flex\Content\ImportRevision;
 use Flex\Dam\Contracts\AssetManager;
 use Flex\Dam\Data\AssetRecord;
 use Flex\Dam\Data\AssetUpload;
@@ -60,8 +57,7 @@ final readonly class SiteBundleImporter
         private BlueprintRepository $blueprints,
         private CompileType $compileType,
         private DocumentManager $documents,
-        private SaveDraft $saveDraft,
-        private SealRevision $sealRevision,
+        private ImportRevision $importRevision,
         private AssetManager $assets,
         private PlacementRepository $placements,
         private ReleaseRepository $releases,
@@ -563,6 +559,12 @@ final readonly class SiteBundleImporter
     private function assertPublishedRevisions(array $sections, array $files, array $placements): void
     {
         $documents = $this->sourceIds($this->rows($sections['documents']), 'documentId');
+        $handles = [];
+        foreach ($this->rows($sections['documents']) as $row) {
+            if (is_array($row) && is_string($row['documentId'] ?? null) && is_string($row['handle'] ?? null)) {
+                $handles[$row['handle']] = $row['documentId'];
+            }
+        }
         $assets = $this->sourceIds($files, 'fileId');
         $this->sourceIds($placements, 'placementId');
         $this->sourceIds($this->rows($sections['forms']), 'id');
@@ -574,7 +576,15 @@ final readonly class SiteBundleImporter
         }
 
         // V2 re-seals every revision in input order. Never promote an unpublished or ambiguous revision.
-        $published = $sections['releases']['activeManifest']['documents'] ?? [];
+        // A manifest names a document by the key its editor used: a handle or a UUID.
+        $published = [];
+        foreach ($sections['releases']['activeManifest']['documents'] ?? [] as $nodeId => $locales) {
+            $id = isset($documents[$nodeId]) ? $nodeId : $handles[$nodeId] ?? '';
+            if ($id === '' || isset($published[$id])) {
+                throw new BundleException('unverified_revisions', 422, 'The published document is missing or ambiguous.');
+            }
+            $published[$id] = $locales;
+        }
         $latest = [];
         foreach ($this->rows($sections['revisions']) as $row) {
             if (! is_array($row) || ! is_string($row['documentId'] ?? null) || ! isset($documents[$row['documentId']])
@@ -594,7 +604,8 @@ final readonly class SiteBundleImporter
                 if ($ref['kind'] === 'file' && ! isset($assets[$ref['target']])) {
                     throw new BundleException('missing_remapped_file', 422, 'The referenced file is missing from this archive.');
                 }
-                if (in_array($ref['kind'], ['node', 'document', 'page', 'section'], true) && ! isset($documents[$ref['target']])) {
+                if (in_array($ref['kind'], ['node', 'document', 'page', 'section'], true)
+                    && ! isset($documents[$ref['target']]) && ! isset($handles[$ref['target']])) {
                     throw new BundleException('invalid_id_map', 422, 'The referenced document is missing from this archive.');
                 }
             }
@@ -784,7 +795,7 @@ final readonly class SiteBundleImporter
 
             $newDocId = $remapper->map('document', $oldDocId);
             $kind = NodeKind::from(is_string($doc['kind'] ?? null) ? $doc['kind'] : 'page');
-            $handle = is_string($doc['handle'] ?? null) ? $doc['handle'] : $newDocId;
+            $handle = is_string($doc['handle'] ?? null) ? $remapper->remapReferenceTarget('document', $doc['handle']) : $newDocId;
             $parentId = is_string($doc['parentId'] ?? null) ? $remapper->remapReferenceTarget('document', $doc['parentId']) : null;
             $blueprintKey = is_string($doc['blueprintKey'] ?? null) ? $doc['blueprintKey'] : null;
             $sortOrder = is_int($doc['sortOrder'] ?? null) ? $doc['sortOrder'] : 0;
@@ -858,10 +869,6 @@ final readonly class SiteBundleImporter
         ImportProgress $progress,
     ): Generator {
         $remapper = $progress->ids;
-        /** @var array<string, int> $draftVersions */
-        $draftVersions = [];
-        /** @var array<string, list<string>> $previousFields */
-        $previousFields = [];
         /** @var array<string, array<string, int>> $latest */
         $latest = [];
 
@@ -878,42 +885,18 @@ final readonly class SiteBundleImporter
             $rawDoc = is_array($rev['document'] ?? null) ? $this->stringKeyMap($rev['document']) : [];
             $remappedDoc = $remapper->remapDocumentPayload($rawDoc, $newDocId, $ctx->scope->scopeId);
 
-            $draftKey = "{$newDocId}:{$locale}";
-            $expectedDraftVer = $draftVersions[$draftKey] ?? 0;
-
-            $receipt = $this->saveDraft->saveDocument(
-                ctx: $ctx,
-                patch: new DocumentDraftPatch(
-                    documentId: $newDocId,
-                    locale: $locale,
-                    expectedVersion: $expectedDraftVer,
-                    operationKey: "bundle-{$jobId}-{$oldDocId}-{$locale}-r{$oldRevNo}",
-                    patch: $remappedDoc,
-                    // Each archived revision is a full snapshot. Fields removed since the previous one must stay absent.
-                    resetFields: array_values(array_diff($previousFields[$draftKey] ?? [], array_keys($remappedDoc))),
-                ),
-                principal: $actor,
-            );
-            $draftVersions[$draftKey] = $receipt->version;
-            $previousFields[$draftKey] = array_keys($remappedDoc);
-
-            $sealed = $this->sealRevision->sealDocument(
-                ctx: $ctx,
-                request: new RevisionRequest(
-                    documentId: $newDocId,
-                    locale: $locale,
-                    expectedDraftVersion: $receipt->version,
-                    source: is_string($rev['source'] ?? null) ? $rev['source'] : 'site_bundle_v2',
-                    format: is_int($rev['format'] ?? null) ? $rev['format'] : 1,
-                    schemaVersion: is_int($rev['schemaVersion'] ?? null) ? $rev['schemaVersion'] : 1,
-                ),
-                principal: $actor,
+            $persistedSet = $this->importRevision->handle(
+                $ctx,
+                $actor,
+                $oldRevNo,
+                ['locale' => $locale] + $remappedDoc,
+                is_string($rev['source'] ?? null) ? $rev['source'] : 'site_bundle_v2',
             );
 
             // Verify exact cms_references multiset parity against remapped source references!
             $rawRefs = is_array($rev['references'] ?? null) ? $rev['references'] : [];
             $expectedEntries = [];
-            $newSourceKey = "{$newDocId}/r{$sealed['revision']}";
+            $newSourceKey = "{$newDocId}/r{$oldRevNo}";
             foreach ($rawRefs as $idx => $entry) {
                 if (! is_array($entry) || ! is_string($entry['kind'] ?? null) || ! is_string($entry['target'] ?? null)) {
                     continue;
@@ -928,21 +911,17 @@ final readonly class SiteBundleImporter
                 );
             }
             $expectedSet = new ReferenceSet($expectedEntries);
-            $persistedSet = $this->sealRevision->readReferences($ctx, $newDocId, $locale, $sealed['revision'], $newSourceKey);
             if (! $this->referenceMultisetsEqual($expectedSet, $persistedSet)) {
                 $diff = $expectedSet->diffMultiset($persistedSet);
                 throw new BundleException(
                     'reference_multiset_mismatch',
                     422,
-                    "Reference multiset mismatch for imported document '{$newDocId}/{$locale}#{$sealed['revision']}'.",
+                    "Reference multiset mismatch for imported document '{$newDocId}/{$locale}#{$oldRevNo}'.",
                     $diff,
                 );
             }
 
-            if ($sealed['revision'] !== $oldRevNo) {
-                throw new BundleException('unverified_revisions', 409, 'Target revision sequence changed.');
-            }
-            $latest[$newDocId][$locale] = $sealed['revision'];
+            $latest[$newDocId][$locale] = $oldRevNo;
 
             yield $extKey;
         }
@@ -1082,7 +1061,10 @@ final readonly class SiteBundleImporter
         $theme = is_string($activeRaw['theme'] ?? null) && $activeRaw['theme'] !== '' ? $activeRaw['theme'] : 'agency';
         $canonicalDomain = is_string($activeRaw['canonicalDomain'] ?? null) ? $activeRaw['canonicalDomain'] : '';
 
-        $docMap = $latestRevisions;
+        $docMap = [];
+        foreach ($activeRaw['documents'] ?? [] as $nodeId => $locales) {
+            $docMap[$remapper->remapReferenceTarget('document', (string) $nodeId)] = $locales;
+        }
 
         $routeEntries = [];
         $externalPathToLocale = [];
@@ -1092,8 +1074,8 @@ final readonly class SiteBundleImporter
                 continue;
             }
             $rawTarget = is_string($row['target'] ?? null) ? $row['target'] : '';
-            $remappedTarget = $remapper->lookup('document', $rawTarget);
-            if ($remappedTarget === null || ! isset($docMap[$remappedTarget][$row['locale']])) {
+            $remappedTarget = $remapper->remapReferenceTarget('document', $rawTarget);
+            if (! isset($docMap[$remappedTarget][$row['locale']])) {
                 throw new BundleException('unverified_revisions', 422, 'Route has no published target.');
             }
             $kind = is_string($row['kind'] ?? null) ? $row['kind'] : 'canonical';

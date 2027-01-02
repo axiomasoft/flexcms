@@ -275,24 +275,21 @@ final readonly class DocumentRows implements DocumentRepository
      */
     public function lockDraftRow(ExecutionContext $scope, DocumentKey $key): ?array
     {
-        $doc = $this->findNodeRow($scope, $key->nodeId);
-        if (! $doc instanceof stdClass) {
-            return null;
-        }
-
-        $row = $this->db()->table('cms_drafts')
-            ->where('installation_id', $scope->installationId)
-            ->where('site_id', $scope->scope->scopeId)
-            ->where('document_id', self::str($doc->document_id))
-            ->where('locale', $key->locale)
-            ->lockForUpdate()
-            ->first();
+        $row = $this->nodeQuery($scope, $key->nodeId)
+            ->join('cms_drafts as d', static function (JoinClause $join) use ($key): void {
+                $join->on('d.installation_id', '=', 'cms_documents.installation_id')
+                    ->on('d.site_id', '=', 'cms_documents.site_id')
+                    ->on('d.document_id', '=', 'cms_documents.document_id')
+                    ->where('d.locale', $key->locale);
+            })
+            ->lock('for update of d')
+            ->first(['cms_documents.kind', 'd.*']);
 
         if ($row === null) {
             return null;
         }
 
-        return $this->hydrateDraftRow($scope, NodeKind::from(self::str($doc->kind)), $row);
+        return $this->hydrateDraftRow($scope, NodeKind::from(self::str($row->kind)), $row);
     }
 
     /**
@@ -589,6 +586,13 @@ final readonly class DocumentRows implements DocumentRepository
         return self::int($row->revision);
     }
 
+    public function latestRevision(ExecutionContext $scope, DocumentKey $key): ?Revision
+    {
+        $number = $this->latestRevisionNumber($scope, $key);
+
+        return $number === 0 ? null : $this->read($scope, new RevisionKey($key, $number));
+    }
+
     public function append(ExecutionContext $scope, Revision $revision, ReferenceSet $references): void
     {
         $docRow = $this->findNodeRow($scope, $revision->key->document->nodeId);
@@ -624,6 +628,18 @@ final readonly class DocumentRows implements DocumentRepository
         );
 
         $this->insertReferences($scope, $documentId, $revision->key, $references);
+    }
+
+    /**
+     * The document as jsonb returns it. Revision hashes depend on this key order, and a document
+     * that was not read from a draft can have another one.
+     *
+     * @param  array<string, mixed>  $envelope
+     * @return array<string, mixed>
+     */
+    public function stored(array $envelope): array
+    {
+        return $this->jsonDecoder->decodeObject(self::str($this->db()->scalar('SELECT CAST(? AS jsonb)', [json_encode($envelope, JSON_THROW_ON_ERROR)])));
     }
 
     public function read(ExecutionContext $scope, RevisionKey $key): Revision

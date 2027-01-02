@@ -10,6 +10,8 @@ use Flex\Access\Contracts\AccessChecker;
 use Flex\Bundle\Exceptions\BundleException;
 use Flex\Bundle\Persistence\BundleJobRepository;
 use Flex\Bundle\SiteBundle\PageDraftTransfer;
+use Flex\Bundle\SiteBundle\SiteBundleExporter;
+use Flex\Bundle\SiteBundle\SiteBundleImporter;
 use Flex\Content\ContentManager;
 use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\CreateMenu;
@@ -1410,6 +1412,49 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         $this->enterSite($this->siteId);
 
         return [$approval, $url, $payload];
+    }
+
+    public function test_a_page_imported_from_a_site_bundle_stays_readable_and_publishable(): void
+    {
+        DB::statement('SET search_path TO '.$this->appSchema.', public, pg_temp');
+        $root = dirname(__DIR__, 3);
+        foreach ([
+            'extra/vendors/vaulter/packages/media/database/migrations', 'core/dam/database/migrations/tenant', 'packages/media/database/migrations',
+            'core/foundation/database/migrations/tenant', 'packages/forms/database/migrations', 'packages/bundle/database/migrations',
+        ] as $path) {
+            self::assertSame(0, Artisan::call('migrate', ['--path' => $root.'/'.$path, '--realpath' => true, '--force' => true]), Artisan::output());
+        }
+        $source = $this->app->make(ExecutionContext::class);
+        $staff = $this->grantPublisherStaff();
+        $page = $this->createPageWithHeading($source, $staff, 'moved', 'Перенос', 'bundle');
+        $this->app->make(PublishRelease::class)->handle($source, $staff, PublishInput::fromCandidate(
+            $this->app->make(PrepareRelease::class)->handle($source, $staff, new ChangeSet(
+                null, [$page => ['ru' => 1]], release: 'r1', canonicalDomain: 'main.example.test',
+            )), 'bundle-source',
+        ));
+        $archive = $this->app->make(SiteBundleExporter::class)->exportToArchive($source, $this->directory.'/site.zip');
+
+        $target = $this->createSite('moved');
+        DB::table('site_sites')->where('site_id', $target)->update(['account_id' => $source->tenantId]);
+        $this->bindSiteHost($target, 'moved.example.test');
+        $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($staff, $target);
+        $this->enterSite($target);
+        $scope = $this->app->make(ExecutionContext::class);
+        $report = $this->app->make(SiteBundleImporter::class)->importFromArchive(
+            $scope, $staff, $archive['archivePath'], approvedDigest: $archive['manifest']->bundleDigest,
+        );
+        $original = DB::table('cms_documents')->where('site_id', $this->siteId)->where('handle', $page)->value('document_id');
+        $copy = DB::table('cms_documents')->where('site_id', $target)->where('handle', $page)->value('document_id');
+        self::assertNotSame($original, $copy);
+        self::assertSame($copy, $report->documentIdMap[$original]);
+        $revision = $this->app->make(DocumentRepository::class)->read($scope, new RevisionKey(new DocumentKey($scope, $page, 'ru'), 1));
+        self::assertInstanceOf(PageBody::class, $revision->body);
+        $candidate = $this->app->make(PrepareRelease::class)->handle($scope, $staff, new ChangeSet(
+            1, [$page => ['ru' => 1]], release: 'r1', canonicalDomain: 'moved.example.test',
+        ));
+        $receipt = $this->app->make(PublishRelease::class)->handle($scope, $staff, PublishInput::fromCandidate($candidate, 'bundle-target'));
+        self::assertSame(2, $receipt->releaseNo);
+        $this->get('https://moved.example.test/moved')->assertOk()->assertSee('Перенос');
     }
 
     public function test_transfer_pins_the_published_revision_without_recreating_source_access(): void

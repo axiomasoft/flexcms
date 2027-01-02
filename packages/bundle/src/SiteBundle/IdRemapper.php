@@ -107,7 +107,8 @@ final class IdRemapper
             return $this->lookup('file', $target) ?? throw new BundleException('missing_remapped_file', 422, 'Missing imported file.');
         }
         if (in_array($kind, ['node', 'document', 'page', 'section'], true)) {
-            return $this->lookup('document', $target) ?? throw new BundleException('invalid_id_map', 422, 'Missing imported document.');
+            // A handle keeps its meaning on the empty target site. Only identifiers change.
+            return ! Str::isUuid($target) ? $target : $this->lookup('document', $target) ?? throw new BundleException('invalid_id_map', 422, 'Missing imported document.');
         }
 
         return $target;
@@ -123,6 +124,8 @@ final class IdRemapper
     {
         $remapped = $document;
         $remapped['documentId'] = strtolower($targetDocumentId);
+        $nodeId = $document['nodeId'] ?? null;
+        $remapped['nodeId'] = is_string($nodeId) ? $this->remapReferenceTarget('document', $nodeId) : $remapped['documentId'];
         if (array_key_exists('siteId', $remapped)) {
             $remapped['siteId'] = strtolower($targetSiteId);
         }

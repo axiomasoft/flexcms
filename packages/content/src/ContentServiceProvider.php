@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Flex\Content;
 
-use Flex\Access\Contracts\AccessChecker;
 use Flex\Content\Adapters\ContentDocumentPlacementAdapter;
 use Flex\Content\Blueprints\BlueprintRegistry;
 use Flex\Content\Blueprints\BlueprintRepository;
@@ -47,7 +46,6 @@ use Flex\Panels\Laravel\PanelContributions;
 use Flex\Render\Data\BlockRegistry;
 use Illuminate\Cache\CacheManager;
 use Illuminate\Contracts\Foundation\Application;
-use Illuminate\Database\ConnectionInterface;
 use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\View\Factory;
@@ -120,13 +118,7 @@ final class ContentServiceProvider extends ServiceProvider
         $this->app->scoped(DocumentManager::class);
 
         $this->app->bind(MediaPickerController::class);
-        $this->app->scoped(SavePageSeoOperation::class, static fn (Application $app): SavePageSeoOperation => new SavePageSeoOperation(
-            connection: $app->make(ConnectionInterface::class),
-            saveDraft: SaveDraft::forConnection(
-                $app->make(ConnectionInterface::class),
-                $app->make(AccessChecker::class),
-            ),
-        ));
+        $this->app->scoped(SavePageSeoOperation::class);
     }
 
     public function boot(): void

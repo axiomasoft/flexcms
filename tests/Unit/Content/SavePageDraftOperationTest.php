@@ -6,7 +6,12 @@ namespace Tests\Unit\Content;
 
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Content\ContentModule;
+use Flex\Content\Documents\ValidateDocument;
+use Flex\Content\Editing\PageDraftMapper;
+use Flex\Content\Editing\PageMetadataInput;
 use Flex\Content\Exceptions\ContentException;
+use Flex\Content\Internal\ContentAuthorizer;
+use Flex\Content\Internal\DocumentRows;
 use Flex\Content\Operations\SavePageDraftOperation;
 use Flex\Content\SaveDraft;
 use Flex\Foundation\Context\Contracts\Principal;
@@ -19,7 +24,8 @@ use Flex\Operations\Definition\Laravel\OperationFactory;
 use Flex\Operations\Errors\Exceptions\ApiError;
 use Flex\Operations\Invocation\Data\OperationInvocation;
 use Flex\Operations\Invocation\Internal\OperationInput;
-use Flex\Render\Exceptions\BlockReleaseUnavailableException;
+use Flex\Render\Data\BlockRegistry;
+use Flex\Render\Data\ReleaseAssets;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Translation\ArrayLoader;
 use Illuminate\Translation\Translator;
@@ -95,13 +101,13 @@ final class SavePageDraftOperationTest extends TestCase
     {
         $input = ['operationKey' => str_repeat('я', 64), 'operations' => [self::EDIT]];
         self::assertSame($input + self::BASE, $this->normalize($input));
-        $this->expectException(BlockReleaseUnavailableException::class);
+        $this->expectExceptionObject(new ContentException('forbidden', 403, "Action 'write' on 'home' is denied for principal."));
         $this->invoke($input);
     }
 
     public function test_object_list_with_maximum_length_key_reaches_the_saver(): void
     {
-        $this->expectException(BlockReleaseUnavailableException::class);
+        $this->expectExceptionObject(new ContentException('forbidden', 403, "Action 'write' on 'home' is denied for principal."));
         $this->invoke(['operationKey' => str_repeat('a', 128), 'operations' => [self::EDIT]]);
     }
 
@@ -110,8 +116,19 @@ final class SavePageDraftOperationTest extends TestCase
      */
     private function invoke(array $input): void
     {
-        // Without a block registry, SaveDraft stops at its first guard before touching storage.
-        $saver = SaveDraft::forConnection(self::createStub(ConnectionInterface::class), self::createStub(AccessChecker::class));
+        // The stub denies every action, so SaveDraft stops before touching storage.
+        $blocks = new BlockRegistry(
+            releaseId: 'b1', baseRelease: 'b1', profile: 'cms', blocks: [], themes: [], projects: [],
+            assets: new ReleaseAssets('b1', 'b1', 'cms', [], [], [], 'manifest.json', '/tmp', []),
+            compiledViews: [], compatibility: [], rootMap: [], bladeCacheDir: '/tmp', checksum: str_repeat('a', 64),
+        );
+        $saver = new SaveDraft(
+            new DocumentRows(self::createStub(ConnectionInterface::class)),
+            new ContentAuthorizer(self::createStub(AccessChecker::class)),
+            new ValidateDocument($blocks),
+            new PageDraftMapper($blocks, new PageMetadataInput),
+            $blocks,
+        );
         $operation = new SavePageDraftOperation($saver);
         /** @var array{operationKey: string, operations: list<array<string, mixed>>} $input */
         $operation->handle(new ExecutionContext(
