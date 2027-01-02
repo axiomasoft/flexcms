@@ -65,7 +65,8 @@ final readonly class ConflictDetector
 
             foreach ($descriptor->routes as $route) {
                 $method = strtoupper(trim($route['method']));
-                $normalizedPath = self::normalizeRouteUri($route['uri']);
+                // {id} and {handle} match the same requests.
+                $normalizedPath = preg_replace('/\{[^}]*\}/', '{}', self::normalizeRouteUri($route['uri']));
                 $routeKey = $method.' '.$normalizedPath;
                 if (isset($seenRoutes[$routeKey])) {
                     throw new ModuleCompilationException(
@@ -144,7 +145,6 @@ final readonly class ConflictDetector
 
     /**
      * Normalizes a route URI path via PHP 8.5's native RFC 3986 Uri parser.
-     * Parameter names do not separate routes, so {id} and {handle} are the same segment.
      */
     public static function normalizeRouteUri(string $uri): string
     {
@@ -154,8 +154,8 @@ final readonly class ConflictDetector
         }
 
         $prefixed = str_starts_with($trimmed, '/') ? $trimmed : '/'.$trimmed;
-        $parsed = new Uri('https://flexcms.local'.preg_replace('/\{[^{}\/]*\}/', '%7B%7D', $prefixed));
-        $path = str_replace('%7B%7D', '{}', $parsed->getPath());
+        $parsed = new Uri('https://flexcms.local'.strtr($prefixed, ['{' => '%7B', '}' => '%7D']));
+        $path = strtr($parsed->getPath(), ['%7B' => '{', '%7D' => '}']);
 
         $collapsed = preg_replace('#/+#', '/', $path);
         $normalized = is_string($collapsed) ? $collapsed : $path;
