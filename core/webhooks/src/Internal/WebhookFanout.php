@@ -52,15 +52,15 @@ final readonly class WebhookFanout
             $this->current->assert(scope: $scope, connection: $this->connection);
             ReferenceWrites::enlist(connection: $this->connection, scope: $scope, producer: 'flexcms/webhooks', kind: 'webhook-fanout', witness: ['contract' => $message->name, 'source' => $message->source]);
 
-            if (! $this->inbox->claim(connection: $this->connection, consumer: new ConsumerId(name: self::Consumer, version: 1), message: $message)) {
-                return;
-            }
-
             $topic = $this->catalogue->get(name: $message->name, version: $message->contractVersion);
             $projector = $this->projectors[$topic->projectorService] ?? null;
 
             if (! $projector instanceof WebhookPayloadProjector) {
                 throw new RuntimeException('Webhook projector is not installed.');
+            }
+
+            if (! $this->inbox->claim(connection: $this->connection, consumer: new ConsumerId(name: self::Consumer, version: 1), message: $message)) {
+                return;
             }
 
             $rows = $this->connection->table('sys_api_webhook_subscriptions')

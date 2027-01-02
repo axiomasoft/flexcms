@@ -11,6 +11,7 @@ use Flex\Foundation\Context\ScopeDimension;
 use Flex\Foundation\Data\Contracts\DataScopeCodec;
 use Flex\Foundation\Messaging\Contracts\OutboxEventConsumer;
 use Flex\Foundation\Messaging\Data\EventConsumerDescriptor;
+use Flex\Foundation\Messaging\Support\MessageEnvelopeMapper;
 use Flex\Foundation\Modules\Contracts\ModuleStateStore;
 use Flex\Outbox\Classic\ClassicDispatchResult;
 use Flex\Outbox\Classic\ClassicOutboxDispatcher;
@@ -113,17 +114,7 @@ final readonly class OutboxEventProcessor
 
     private static function resolveEventVersion(ClassicOutboxEvent $event): int
     {
-        $rawVersion = $event->payload['_eventVersion'] ?? null;
-        if (is_int($rawVersion) && $rawVersion >= 1) {
-            return $rawVersion;
-        }
-
-        $meta = $event->payload['_messaging'] ?? null;
-        if (is_array($meta) && is_int($meta['contract_version'] ?? null) && $meta['contract_version'] >= 1) {
-            return $meta['contract_version'];
-        }
-
-        return 1;
+        return MessageEnvelopeMapper::eventVersion($event);
     }
 
     private function reconstructExecutionContext(ClassicOutboxEvent $event): ExecutionContext

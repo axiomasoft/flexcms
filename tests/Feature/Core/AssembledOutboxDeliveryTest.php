@@ -262,8 +262,18 @@ final class AssembledOutboxDeliveryTest extends AssembledAppTestCase
         self::assertNotEmpty($matches, 'Expected flex:events:work --once to be scheduled every minute.');
 
         $probe?->start();
-        $exit = Artisan::call('flex:events:work', ['--once' => true, '--json' => true]);
+        DB::enableQueryLog();
+        try {
+            $exit = Artisan::call('flex:events:work', ['--once' => true, '--json' => true]);
+            $workerQueries = array_column(DB::getQueryLog(), 'query');
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
         $probe?->finish('outbox');
+        foreach ($workerQueries as $sql) {
+            self::assertStringNotContainsString('sys_api_webhook', $sql, 'Disabled webhooks capability must emit zero SQL.');
+        }
         $out = trim(Artisan::output());
         self::assertSame(Command::SUCCESS, $exit, $out);
         /** @var array{ok: bool, claimed: int, sent: int, failed: int} $summary */
@@ -286,6 +296,8 @@ final class AssembledOutboxDeliveryTest extends AssembledAppTestCase
             IndexPublishedPagesConsumer::CONSUMER_NAME,
             WarmPublishedPage::CONSUMER_NAME,
         ], $receipts);
+        $registeredConsumers = array_column($this->app->make(EventConsumerRegistry::class)->all(), 'consumer');
+        self::assertNotContains('flexcms/webhooks:fanout', $registeredConsumers);
 
         if ($probe instanceof ReleaseProbe) {
             $probe->export();

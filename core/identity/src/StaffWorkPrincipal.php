@@ -15,19 +15,34 @@ use Flex\Foundation\Context\Exceptions\ScopeContextMismatch;
 use Flex\Foundation\Context\Laravel\WorkAuthentication;
 use Flex\Foundation\Data\Data\DataScope;
 use Flex\Identity\Models\StaffUser;
-use Illuminate\Auth\AuthManager;
+use Illuminate\Contracts\Auth\Factory as AuthFactory;
+use Illuminate\Contracts\Container\Container;
 
-final readonly class StaffWorkPrincipal implements WorkPrincipalAuthority
+final class StaffWorkPrincipal implements WorkPrincipalAuthority
 {
+    public const array ADMITTED_SERVICES = [
+        'flexcms/webhooks:fanout',
+    ];
+
+    /** @var list<ScopePrincipal> */
+    private array $serviceStack = [];
+
     public function __construct(
-        private AuthManager $auth,
-        private WorkAuthentication $frame,
-        private ConfiguredInstallation $installation,
+        private readonly Container $container,
+        private readonly WorkAuthentication $frame,
+        private readonly ConfiguredInstallation $installation,
     ) {}
 
     public function current(TenantContext $context): ScopePrincipal
     {
-        $user = $this->auth->guard(StaffUser::AUTH_GUARD)->user() ?? $this->auth->guard()->user();
+        if ($this->serviceStack !== []) {
+            return $this->serviceStack[array_key_last($this->serviceStack)];
+        }
+
+        // Resolve auth dynamically so WorkAuthentication::run() frames are always observed.
+        /** @var AuthFactory $auth */
+        $auth = $this->container->make('auth');
+        $user = $auth->guard(StaffUser::AUTH_GUARD)->user() ?? $auth->guard()->user();
         if (! $user instanceof Principal) {
             throw new ScopeContextMismatch('An authenticated work principal is required.');
         }
@@ -49,6 +64,10 @@ final readonly class StaffWorkPrincipal implements WorkPrincipalAuthority
             return $work();
         }
 
+        if ($scope->principalKind === PrincipalType::Agent->value && in_array($scope->principalId, self::ADMITTED_SERVICES, true)) {
+            return $this->runAsService($scope->principalId, $work);
+        }
+
         if ($scope->principalKind !== PrincipalType::User->value) {
             throw new ScopeContextMismatch('Only user principals can be resumed for durable work.');
         }
@@ -60,6 +79,26 @@ final readonly class StaffWorkPrincipal implements WorkPrincipalAuthority
         $this->assertActiveStaff($staff);
 
         return $this->frame->run(principal: $staff, work: $work);
+    }
+
+    /**
+     * @template T
+     *
+     * @param  Closure():T  $work
+     * @return T
+     */
+    public function runAsService(string $serviceId, Closure $work): mixed
+    {
+        if (! in_array($serviceId, self::ADMITTED_SERVICES, true)) {
+            throw new ScopeContextMismatch("Service '{$serviceId}' is not admitted as a work principal.");
+        }
+
+        $this->serviceStack[] = new ScopePrincipal(kind: PrincipalType::Agent->value, id: $serviceId);
+        try {
+            return $work();
+        } finally {
+            array_pop($this->serviceStack);
+        }
     }
 
     private function assertActiveStaff(StaffUser $staff): void

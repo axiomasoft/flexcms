@@ -7,6 +7,7 @@ namespace Flex\Identity;
 use Flex\Access\Enums\PrincipalKind;
 use Flex\Foundation\Context\ConfiguredInstallation;
 use Flex\Foundation\Context\ContextStateHolder;
+use Flex\Foundation\Context\Contracts\NamedWorkPrincipal;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\Contracts\StaffPrincipalLookup;
 use Flex\Foundation\Context\Contracts\WorkPrincipalAuthority;
@@ -48,7 +49,11 @@ final class IdentityServiceProvider extends ServiceProvider
         $this->app->singleton(AdminOwnerGrant::class);
         $this->app->singleton(AgentTokenStore::class);
         $this->app->singleton(StaffPrincipalLookup::class, StaffUserPrincipalLookup::class);
-        $this->app->scoped(WorkPrincipalAuthority::class, StaffWorkPrincipal::class);
+        $this->app->scoped(StaffWorkPrincipal::class);
+        $this->app->alias(StaffWorkPrincipal::class, WorkPrincipalAuthority::class);
+        $this->app->scoped(NamedWorkPrincipal::class, static fn (Application $app): HostNamedWorkPrincipal => new HostNamedWorkPrincipal(
+            $app->make(StaffWorkPrincipal::class),
+        ));
         $this->app->singleton(PanelRequestGuard::class, StaffPanelRequestGuard::class);
         $this->app->singleton(StaffPanelAdmissionGate::class);
         $this->app->tag([StaffPanelAdmissionGate::class], PanelAdmissionGate::class);

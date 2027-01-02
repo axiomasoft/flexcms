@@ -7,17 +7,22 @@ namespace Flex\Webhooks\Laravel;
 use Flex\Foundation\Audit\Contracts\AuditLogger;
 use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Context\Contracts\DataScopeFactory;
+use Flex\Foundation\Context\Contracts\NamedWorkPrincipal;
 use Flex\Foundation\Context\Contracts\ProviderEffectLedger;
 use Flex\Foundation\Context\Contracts\ProviderEffectRecovery;
 use Flex\Foundation\Context\Contracts\ProviderReceiptProjector;
 use Flex\Foundation\Context\Contracts\StoredWorkIssuer;
 use Flex\Foundation\Context\Contracts\StoredWorkRunner;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
 use Flex\Foundation\Context\ProviderDelivery;
 use Flex\Foundation\Data\Contracts\DataScopeCodec;
 use Flex\Foundation\Foundation\Contracts\ModuleReferences;
 use Flex\Foundation\Messaging\Contracts\CloudEventCodec;
 use Flex\Foundation\Messaging\Contracts\Inbox;
 use Flex\Foundation\Messaging\Contracts\MessageContractRegistry;
+use Flex\Foundation\Messaging\Data\EventConsumerDescriptor;
+use Flex\Foundation\Messaging\EventConsumerRegistry;
 use Flex\Operations\Laravel\ApiSchemaConnections;
 use Flex\Operations\OpenApi\Contracts\ContractSnapshotSection;
 use Flex\Operations\Pagination\Contracts\CursorCodec;
@@ -38,6 +43,7 @@ use Flex\Webhooks\Internal\WebhookFanout;
 use Flex\Webhooks\Internal\WebhookKeyRing;
 use Flex\Webhooks\Internal\WebhookManagement;
 use Flex\Webhooks\Internal\WebhookModuleReferences;
+use Flex\Webhooks\Internal\WebhookOutboxConsumer;
 use Flex\Webhooks\Internal\WebhookReceiptProjector;
 use Flex\Webhooks\Internal\WebhookReplay;
 use Flex\Webhooks\Internal\WebhookRetention;
@@ -45,6 +51,7 @@ use Flex\Webhooks\Internal\WebhookRetryPolicy;
 use Flex\Webhooks\Internal\WebhookSnapshotSection;
 use Flex\Webhooks\Internal\WebhookTopicCatalogue;
 use Flex\Webhooks\Internal\WebhookUrlPolicy;
+use Flex\Webhooks\WebhooksModule;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Foundation\Application;
 use Override;
@@ -116,6 +123,24 @@ final class WebhookBindingsRegistrar implements PackageRegistrar
             current: $app->make(CurrentWorkScope::class),
             issuer: $app->make(StoredWorkIssuer::class),
         ));
+        $app->scoped(WebhookOutboxConsumer::class, static fn (Application $app): WebhookOutboxConsumer => new WebhookOutboxConsumer(
+            catalogue: $app->make(WebhookTopicCatalogue::class),
+            fanout: $app->make(WebhookFanout::class),
+            scopes: $app->make(DataScopeCodec::class),
+            tenantResolver: $app->make(TenantContextResolver::class),
+            scopeFactory: $app->make(DataScopeFactory::class),
+            storedWork: $app->make(StoredWorkRunner::class),
+            namedPrincipal: $app->bound(NamedWorkPrincipal::class) ? $app->make(NamedWorkPrincipal::class) : null,
+        ));
+        $app->afterResolving(EventConsumerRegistry::class, static function (EventConsumerRegistry $registry): void {
+            $registry->register(new EventConsumerDescriptor(
+                module: WebhooksModule::NAME,
+                consumer: WebhookOutboxConsumer::CONSUMER_NAME,
+                event: '*',
+                version: 0,
+                handler: WebhookOutboxConsumer::class,
+            ));
+        });
         $app->scoped(WebhookRetention::class, static fn (Application $app): WebhookRetention => new WebhookRetention(
             connection: $app->make(ApiSchemaConnections::class)->tenant(),
             contexts: $app->make(CurrentWorkScope::class),

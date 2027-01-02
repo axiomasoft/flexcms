@@ -247,6 +247,11 @@ final readonly class JsonCloudEventCodec implements CloudEventCodec
         return $value;
     }
 
+    public static function parseTime(string $value): DateTimeImmutable
+    {
+        return self::time($value);
+    }
+
     private static function time(string $value): DateTimeImmutable
     {
         if (preg_match('/\A\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:[Zz]|[+-](?:[01]\d|2[0-3]):[0-5]\d)\z/D', $value) !== 1) {
