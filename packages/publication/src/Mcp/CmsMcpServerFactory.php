@@ -10,6 +10,7 @@ use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\Contracts\StaffPrincipalLookup;
 use Flex\Foundation\Context\Data\AccountRef;
 use Flex\Foundation\Context\Data\TenantContext;
+use Flex\Foundation\Context\Data\WorkspaceRef;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Data\Laravel\JsonDocuments;
 use Flex\Foundation\Invocation\Data\InvocationMetadata;
@@ -80,6 +81,9 @@ final readonly class CmsMcpServerFactory
                     $tenantId = $mcpExec->tenantId !== '' ? $mcpExec->tenantId : '00000000-0000-7000-8000-000000000000';
                     $tenant = new TenantContext(
                         new AccountRef($tenantId, 'default', 'active', [], []),
+                        workspace: $mcpExec->scope->scopeId !== ''
+                            ? new WorkspaceRef($mcpExec->scope->scopeId, $mcpExec->scope->scopeId, $mcpExec->scope->scopeType, '/'.$mcpExec->scope->scopeId, null)
+                            : null,
                         boxed: true,
                     );
                     $metadata = new InvocationMetadata(
@@ -108,6 +112,10 @@ final readonly class CmsMcpServerFactory
                     $idempotencyKey = null;
                     if (is_string($args['idempotencyKey'] ?? null) && $args['idempotencyKey'] !== '') {
                         $idempotencyKey = $args['idempotencyKey'];
+                        $schemaProps = JsonDocuments::map($operation->requestSchema)['properties'] ?? [];
+                        if (! is_array($schemaProps) || ! array_key_exists('idempotencyKey', $schemaProps)) {
+                            unset($args['idempotencyKey']);
+                        }
                     } elseif (is_string($args['operationKey'] ?? null) && $args['operationKey'] !== '') {
                         $idempotencyKey = $args['operationKey'];
                     }

@@ -13,6 +13,8 @@ use Flex\Foundation\Invocation\Contracts\RequestContext;
 use Flex\Foundation\Invocation\Data\OperationBinding;
 use Flex\Operations\Definition\Laravel\OperationFactory;
 use Flex\Operations\Errors\Exceptions\ApiError;
+use Flex\Operations\Invocation\Contracts\OperationAcceptance;
+use Flex\Operations\Invocation\Data\AcceptedOperation;
 use Flex\Operations\Invocation\Data\OperationInvocation;
 use Flex\Operations\Invocation\Internal\OperationInput;
 use Flex\Operations\Invocation\Internal\TypedOperationHandler;
@@ -109,6 +111,96 @@ final class TypedOperationTest extends TestCase
     {
         $this->expectExceptionMessage('Parameter $items');
         OperationBinding::read(UntypedNote::class);
+    }
+
+    public function test_path_params_do_not_need_body_duplication_and_conflicts_fail(): void
+    {
+        $operation = OperationFactory::fromBinding(OperationBinding::read(ListNotes::class), 'example/notes');
+        $normalizer = new OperationInput(new Factory(new Translator(new ArrayLoader, 'en')));
+
+        // Valid: path param supplied only in parameters, not duplicated in input.
+        $ok = $normalizer->normalize(new OperationInvocation(
+            $operation,
+            self::createStub(RequestContext::class),
+            JsonDocuments::capture(['limit' => '5']),
+            ['folder' => 'inbox'],
+            null,
+        ));
+        self::assertSame(['limit' => 5], JsonDocuments::map($ok->input));
+
+        // Conflict: path param in input disagrees with route parameter.
+        $this->expectException(ApiError::class);
+        $normalizer->normalize(new OperationInvocation(
+            $operation,
+            self::createStub(RequestContext::class),
+            JsonDocuments::capture(['folder' => 'trash']),
+            ['folder' => 'inbox'],
+            null,
+        ));
+    }
+
+    public function test_unsafe_operations_enforce_strict_json_int_and_bool(): void
+    {
+        $operation = OperationFactory::fromBinding(OperationBinding::read(UpdateNoteStrict::class), 'example/notes');
+        $normalizer = new OperationInput(new Factory(new Translator(new ArrayLoader, 'en')));
+
+        $ok = $normalizer->normalize(new OperationInvocation(
+            $operation,
+            self::createStub(RequestContext::class),
+            JsonDocuments::capture(['version' => 2, 'pinned' => true]),
+            ['id' => 'n1'],
+            null,
+        ));
+        self::assertSame(['version' => 2, 'pinned' => true], JsonDocuments::map($ok->input));
+
+        foreach ([['version' => '2', 'pinned' => true], ['version' => 2, 'pinned' => 1]] as $bad) {
+            try {
+                $normalizer->normalize(new OperationInvocation(
+                    $operation,
+                    self::createStub(RequestContext::class),
+                    JsonDocuments::capture($bad),
+                    ['id' => 'n1'],
+                    null,
+                ));
+                self::fail('Expected strict type validation to reject '.json_encode($bad));
+            } catch (ApiError $e) {
+                self::assertSame(422, $e->status);
+            }
+        }
+    }
+
+    public function test_enum_subset_invalid_array_schema_empty_properties_and_202_acceptance(): void
+    {
+        // BackedEnum with #[Input(in: ...)] preserves subset.
+        $subset = OperationFactory::fromBinding(OperationBinding::read(SubsetEnumNote::class), 'example/notes');
+        $schema = JsonDocuments::map($subset->requestSchema);
+        self::assertSame(['open', 'done'], $schema['properties']['state']['enum'] ?? null);
+
+        // Invalid enum subset rejected.
+        try {
+            OperationBinding::read(BadEnumSubsetNote::class);
+            self::fail('Expected invalid enum subset to be rejected.');
+        } catch (InvalidArgumentException) {
+            self::assertTrue(true);
+        }
+
+        // Array parameter with non-array/object schema type rejected.
+        try {
+            OperationBinding::read(BadArrayTypeNote::class);
+            self::fail('Expected non-array/object schema type to be rejected.');
+        } catch (InvalidArgumentException) {
+            self::assertTrue(true);
+        }
+
+        // No-input operation omits empty properties array.
+        $noInput = OperationFactory::fromBinding(OperationBinding::read(PingNote::class), 'example/notes');
+        self::assertArrayNotHasKey('properties', JsonDocuments::map($noInput->requestSchema));
+
+        // Typed 202 operation implementing OperationAcceptance preserves acceptance().
+        $container = new Container;
+        $handler = TypedOperationHandler::resolve($container, AsyncExportNote::class);
+        self::assertInstanceOf(TypedOperationHandler::class, $handler);
+        self::assertInstanceOf(OperationAcceptance::class, $handler->inner());
     }
 
     /**
@@ -209,5 +301,95 @@ final readonly class MisspelledNote
     public function handle(string $id): array
     {
         return ['id' => $id];
+    }
+}
+
+enum TriState: string
+{
+    case Open = 'open';
+    case Done = 'done';
+    case Archived = 'archived';
+}
+
+#[Operation('notes.item.strict', true, IdempotencyPolicy::OPTIONAL, version: 'v2')]
+#[ExposeRest(HttpMethod::POST, '/notes/{id}/strict')]
+#[RequiresPermission('notes.item.edit')]
+final readonly class UpdateNoteStrict
+{
+    /** @return array<string, mixed> */
+    public function handle(string $id, int $version, bool $pinned): array
+    {
+        return ['id' => $id, 'version' => $version, 'pinned' => $pinned];
+    }
+}
+
+#[Operation('notes.item.subset', version: 'v2')]
+#[ExposeRest(HttpMethod::GET, '/notes/subset')]
+#[RequiresPermission('notes.item.read')]
+final readonly class SubsetEnumNote
+{
+    /** @return array<string, string> */
+    public function handle(#[Input(in: ['open', 'done'])] TriState $state): array
+    {
+        return ['state' => $state->value];
+    }
+}
+
+#[Operation('notes.item.bad_subset', version: 'v2')]
+#[ExposeRest(HttpMethod::GET, '/notes/bad-subset')]
+#[RequiresPermission('notes.item.read')]
+final readonly class BadEnumSubsetNote
+{
+    /** @return array<string, string> */
+    public function handle(#[Input(in: ['nope'])] TriState $state): array
+    {
+        return ['state' => $state->value];
+    }
+}
+
+#[Operation('notes.item.bad_array', version: 'v2')]
+#[ExposeRest(HttpMethod::GET, '/notes/bad-array')]
+#[RequiresPermission('notes.item.read')]
+final readonly class BadArrayTypeNote
+{
+    /**
+     * @param  array<mixed>  $items
+     * @return array<mixed>
+     */
+    public function handle(#[Input(schema: ['type' => 'string'])] array $items): array
+    {
+        return $items;
+    }
+}
+
+#[Operation('notes.system.ping', version: 'v2')]
+#[ExposeRest(HttpMethod::GET, '/notes/ping')]
+#[RequiresPermission('notes.item.read')]
+final readonly class PingNote
+{
+    /** @return array<string, bool> */
+    public function handle(): array
+    {
+        return ['ok' => true];
+    }
+}
+
+#[Operation('notes.item.export', true, IdempotencyPolicy::OPTIONAL, version: 'v2', successStatus: 202)]
+#[ExposeRest(HttpMethod::POST, '/notes/export')]
+#[RequiresPermission('notes.item.edit')]
+final readonly class AsyncExportNote implements OperationAcceptance
+{
+    /** @return array<string, string> */
+    public function handle(): array
+    {
+        return ['jobId' => 'job-1'];
+    }
+
+    public function acceptance(RequestContext $context, array $result): AcceptedOperation
+    {
+        return new AcceptedOperation(
+            operationRef: 'job-1',
+            statusUri: '/jobs/job-1',
+        );
     }
 }

@@ -32,6 +32,11 @@ final readonly class TypedOperationHandler implements OperationHandler
             : $handler;
     }
 
+    public function inner(): object
+    {
+        return $this->operation;
+    }
+
     public function handle(RequestContext $context, array $input, array $parameters): array
     {
         $arguments = $parameters + $input;

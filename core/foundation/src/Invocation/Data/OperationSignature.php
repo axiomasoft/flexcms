@@ -66,7 +66,8 @@ final readonly class OperationSignature
 
         return new self(
             ['type' => 'object'] + ($required === [] ? [] : ['required' => $required])
-                + ['properties' => $properties, 'additionalProperties' => false],
+                + ($properties === [] ? [] : ['properties' => $properties])
+                + ['additionalProperties' => false],
             $enums,
         );
     }
@@ -78,7 +79,17 @@ final readonly class OperationSignature
         $name = $type->getName();
         $values = $input->in;
         if (is_a($name, BackedEnum::class, true)) {
-            $values = array_map(static fn (BackedEnum $case): int|string => $case->value, $name::cases());
+            $allCases = array_map(static fn (BackedEnum $case): int|string => $case->value, $name::cases());
+            if ($input->in !== []) {
+                foreach ($input->in as $allowed) {
+                    if (! in_array($allowed, $allCases, true)) {
+                        throw self::invalid($parameter, 'has #[Input(in: ...)] values outside enum cases');
+                    }
+                }
+                $values = $input->in;
+            } else {
+                $values = $allCases;
+            }
             $name = (string) new ReflectionEnum($name)->getBackingType();
         }
         $json = match ($name) {
@@ -86,8 +97,8 @@ final readonly class OperationSignature
             'int' => 'integer',
             'float' => 'number',
             'bool' => 'boolean',
-            'array' => is_string($input->schema['type'] ?? null) ? $input->schema['type']
-                : throw self::invalid($parameter, 'needs #[Input(schema: [...])] with a type'),
+            'array' => in_array($input->schema['type'] ?? null, ['array', 'object'], true) ? $input->schema['type']
+                : throw self::invalid($parameter, 'needs #[Input(schema: [...])] with type array or object'),
             default => throw self::invalid($parameter, "has unsupported type {$name}"),
         };
         [$min, $max] = match ($json) {

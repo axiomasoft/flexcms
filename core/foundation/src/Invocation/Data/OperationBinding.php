@@ -78,7 +78,7 @@ final readonly class OperationBinding implements JsonSchemaValueObject
             $input = OperationSignature::of($handler)->schema;
             preg_match_all('/\{(\w+)\??\}/', $rest->path, $placeholders);
             foreach ($placeholders[1] as $name) {
-                if (! is_array($input['properties']) || ! array_key_exists($name, $input['properties'])) {
+                if (! is_array($input['properties'] ?? null) || ! array_key_exists($name, $input['properties'])) {
                     throw new InvalidArgumentException("Path parameter {{$name}} is not an input of {$handler}::handle().");
                 }
             }

@@ -287,14 +287,18 @@ final class CmsMcpAndCliTest extends TestCase
             principalId: $staffId,
             agentClientId: 'claude-code-test',
         );
-        self::assertSame(200, $approvalReq['httpStatus']);
+        self::assertSame(200, $approvalReq['httpStatus'], json_encode($approvalReq['body'] ?? $approvalReq, JSON_THROW_ON_ERROR));
         $elicitation = $approvalReq['body']['result']['structuredContent']['elicitation'] ?? [];
         self::assertIsArray($elicitation);
-        self::assertSame('url', $elicitation['mode'] ?? null);
+        self::assertSame('url', $elicitation['mode'] ?? null, json_encode($approvalReq['body'] ?? $approvalReq, JSON_THROW_ON_ERROR));
         $batchId = (string) ($elicitation['batchId'] ?? '');
         $token = (string) ($elicitation['elicitationToken'] ?? '');
         $payloadHash = (string) ($elicitation['payloadHash'] ?? '');
         self::assertNotSame('', $batchId);
+
+        // tools/list must omit empty "properties" instead of emitting JSON array [].
+        $toolsList = $server->dispatchJson(json_encode(['jsonrpc' => '2.0', 'id' => 71, 'method' => 'tools/list', 'params' => []], JSON_THROW_ON_ERROR));
+        self::assertStringNotContainsString('"properties":[]', json_encode($toolsList['body'] ?? [], JSON_THROW_ON_ERROR));
         self::assertNotSame('', $token);
         self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $payloadHash);
 
