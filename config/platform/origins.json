@@ -1048,8 +1048,8 @@
         "path": "core/system",
         "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
         "version": "2.0.0",
-        "sha256": "321f33abd892e8708e82f18a9c4ea3cf2e1fd71bfe1161ecc26b46e2bd6db36b",
-        "sha1": "1ded815fcffbe56a7dcc32e88c7cf00ad1645493",
+        "sha256": "b218caa3aeea9c269cbebc262d4e2c166268bcd4ce0c758a278406133344816a",
+        "sha1": "6b717a5302578c0717f63e6dfe087050c999e954",
         "license": "proprietary",
         "requires": {
             "axiomasoft/packman-schema": "^0.1",
@@ -1061,7 +1061,7 @@
             "flexcms/trust": "^2.0",
             "php": ">=8.5 <8.7"
         },
-        "bytes": 68397
+        "bytes": 68232
     },
     "flexcms/tenancy": {
         "url": "https://github.com/axiomasoft/flexcms.git",

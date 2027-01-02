@@ -49,7 +49,7 @@ $barrier->assertWritable();
 | [`tenant/2026_12_15_000030_create_sys_tables.php`](../../core/system/database/migrations/tenant/2026_12_15_000030_create_sys_tables.php) | `sys_installations`, `sys_restrictions` |
 
 <details>
-<summary>Связанные тесты (19)</summary>
+<summary>Связанные тесты (18)</summary>
 
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)
 - [`tests/Acceptance/Journey/StageOneInstallAndEditionsTest.php`](../../tests/Acceptance/Journey/StageOneInstallAndEditionsTest.php)
@@ -67,7 +67,6 @@ $barrier->assertWritable();
 - [`tests/Feature/Trust/AssembledTrustRootValidityTest.php`](../../tests/Feature/Trust/AssembledTrustRootValidityTest.php)
 - [`tests/Unit/Core/Foundation/ModuleInventoryTest.php`](../../tests/Unit/Core/Foundation/ModuleInventoryTest.php)
 - [`tests/Unit/Core/Panels/PanelContributionRegistryTest.php`](../../tests/Unit/Core/Panels/PanelContributionRegistryTest.php)
-- [`tests/Unit/Core/System/IndependentControlStoreMemoTest.php`](../../tests/Unit/Core/System/IndependentControlStoreMemoTest.php)
 - [`tests/Unit/System/RestrictionJournalHardeningTest.php`](../../tests/Unit/System/RestrictionJournalHardeningTest.php)
 - [`tests/Unit/System/WriteBarrierTest.php`](../../tests/Unit/System/WriteBarrierTest.php)
 

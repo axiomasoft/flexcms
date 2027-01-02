@@ -134,20 +134,15 @@ class PrepareRelease
         $afterRevs = $revisions->after;
 
         $explicitRevisionObjects = [];
-        $checkedDocumentKeys = [];
         foreach ($changeSet->withdrawals as $nodeId => $locales) {
             foreach ($locales as $locale => $_expected) {
-                $rev = $beforeRevs[$nodeId][$locale];
-                $explicitRevisionObjects[] = $rev;
-                $checkedDocumentKeys["{$rev->key->document->nodeId}|{$rev->key->document->locale}|{$rev->key->revision}"] = true;
+                $explicitRevisionObjects[] = $beforeRevs[$nodeId][$locale];
             }
         }
         foreach ($explicitRevisionsMap as $nodeId => $locales) {
             foreach ($locales as $locale => $_revNum) {
                 if (isset($afterRevs[$nodeId][$locale])) {
-                    $rev = $afterRevs[$nodeId][$locale];
-                    $explicitRevisionObjects[] = $rev;
-                    $checkedDocumentKeys["{$rev->key->document->nodeId}|{$rev->key->document->locale}|{$rev->key->revision}"] = true;
+                    $explicitRevisionObjects[] = $afterRevs[$nodeId][$locale];
                 }
             }
         }
@@ -216,21 +211,17 @@ class PrepareRelease
             beforeThemeDefaultsByBlock: $activeManifest instanceof Manifest ? $activeManifest->themeDefaults : [],
         ));
 
+        // Media preparation and external snapshot confirmation can wait, so re-verify affected pages in full.
         $affectedRevObjects = [];
         foreach ($impact->affectedPages as $ap) {
             $apNode = (string) ($ap['nodeId'] ?? '');
             $apLocale = (string) ($ap['locale'] ?? '');
             if (isset($afterRevs[$apNode][$apLocale])) {
-                $rev = $afterRevs[$apNode][$apLocale];
-                $key = "{$rev->key->document->nodeId}|{$rev->key->document->locale}|{$rev->key->revision}";
-                if (! isset($checkedDocumentKeys[$key])) {
-                    $affectedRevObjects[] = $rev;
-                    $checkedDocumentKeys[$key] = true;
-                }
+                $affectedRevObjects[] = $afterRevs[$apNode][$apLocale];
             }
         }
         if ($affectedRevObjects !== []) {
-            $this->authorizer->assertDocumentsAllowed($scope, $viewer, $affectedRevObjects, 'publish', checkPublicationRight: false);
+            $this->authorizer->assertDocumentsAllowed($scope, $viewer, $affectedRevObjects, 'publish');
         }
 
         $canonicalDomain = $changeSet->canonicalDomain ?? $this->defaults->canonicalDomain($scope, $activeManifest);

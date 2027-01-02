@@ -5,23 +5,17 @@ declare(strict_types=1);
 namespace Flex\System\Control;
 
 use Flex\Foundation\Context\Contracts\ControlStoreIsolation;
-use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
-use PDO;
 use RuntimeException;
-use WeakMap;
 
 /**
  * Verifies that the `control` database lives on a physically independent PostgreSQL cluster
  * and recovery group from `app`, using live `pg_control_system()` against `shared/proofs/topology.json`.
  */
-final class IndependentControlStore implements ControlStoreIsolation
+final readonly class IndependentControlStore implements ControlStoreIsolation
 {
-    /** @var WeakMap<PDO, array{db: string, cluster: string}>|null */
-    private static ?WeakMap $clusterIdentities = null;
-
     public function __construct(
-        private readonly ?string $topologyPath = null,
+        private ?string $topologyPath = null,
     ) {}
 
     /**
@@ -129,15 +123,6 @@ final class IndependentControlStore implements ControlStoreIsolation
     /** @return array{db: string, cluster: string} */
     private function readClusterIdentity(ConnectionInterface $connection): array
     {
-        $pdo = $connection instanceof Connection ? $connection->getPdo() : null;
-        if ($pdo instanceof PDO) {
-            self::$clusterIdentities ??= new WeakMap;
-            $cached = self::$clusterIdentities[$pdo] ?? null;
-            if ($cached !== null) {
-                return $cached;
-            }
-        }
-
         $row = $connection->selectOne(
             'SELECT current_database() AS db, system_identifier::text AS cluster FROM pg_control_system()',
             [],
@@ -147,12 +132,6 @@ final class IndependentControlStore implements ControlStoreIsolation
             throw new RuntimeException('system.pg_control_system_unavailable');
         }
 
-        $identity = ['db' => $row->db, 'cluster' => $row->cluster];
-        if ($pdo instanceof PDO) {
-            self::$clusterIdentities ??= new WeakMap;
-            self::$clusterIdentities[$pdo] = $identity;
-        }
-
-        return $identity;
+        return ['db' => $row->db, 'cluster' => $row->cluster];
     }
 }
