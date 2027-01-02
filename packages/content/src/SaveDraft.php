@@ -93,6 +93,9 @@ final readonly class SaveDraft
                 );
             }
             if ($current === null) {
+                if (! $initialDocument instanceof DraftDocument && $patch->expectedVersion === 0) {
+                    $initialDocument = $this->rows->latestRevision($scope, $key)?->toDraftDocument();
+                }
                 if (! $initialDocument instanceof DraftDocument) {
                     throw new ContentException('missing_initial_document', 422, 'Initial draft document is required when version is 0.');
                 }

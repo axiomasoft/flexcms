@@ -28,8 +28,8 @@ final readonly class SavePageSeo
 
     public function handle(ExecutionContext $scope, Principal $viewer, PageSeoPatch $patch): DraftDocument
     {
-        if ($patch->operationKey === '') {
-            throw new ContentException('invalid_operation_key', 422, 'operation_key must be non-empty.');
+        if ($patch->operationKey === '' || strlen($patch->operationKey) > 128) {
+            throw new ContentException('invalid_operation_key', 422, 'operation_key must be 1..128 bytes.');
         }
         $this->authorizer->assertAllowed($scope, $viewer, 'write', $patch->nodeId);
 
@@ -51,11 +51,9 @@ final readonly class SavePageSeo
 
                 return $current;
             }
-            if ($patch->expectedVersion !== ($row['version'] ?? 0)) {
+            // Match SaveDraft: discarded drafts expose logical version 0 while CAS advances the tombstone version.
+            if ($patch->expectedVersion !== ($current->version ?? 0)) {
                 throw new ContentException('version_conflict', 409, 'Draft version does not match the command.');
-            }
-            if ($row !== null && $row['discarded']) {
-                throw new ContentException('version_conflict', 409, 'The draft was discarded.');
             }
             $base = $current ?? $this->rows->latestRevision($scope, $key)?->toDraftDocument()
                 ?? throw new ContentException('version_conflict', 409, 'SEO requires a page draft or a sealed revision.');
@@ -65,7 +63,7 @@ final readonly class SavePageSeo
             $body = new PageBody($base->body->parentId, $base->body->slug, array_replace($base->body->seo, $patch->fields), $base->body->slots);
 
             return $this->rows->save(
-                $key, $base->withBody($body, $patch->expectedVersion + 1), $patch->operationKey, $inputHash, $author, $row['version'] ?? null,
+                $key, $base->withBody($body, ($row['version'] ?? 0) + 1), $patch->operationKey, $inputHash, $author, $row['version'] ?? null,
             );
         });
     }

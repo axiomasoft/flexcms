@@ -176,6 +176,88 @@ final class DraftRoundTripTest extends TestCase
         self::assertNull($manager->findById($ctx, $docId));
     }
 
+    public function test_seo_rejects_overlong_operation_key_and_allows_save_after_discard(): void
+    {
+        $conn = $this->connection ?? throw new \LogicException('No DB connection.');
+        $ctx = $this->makeContext('01950000-0000-7000-8000-000000000001', '01950000-0000-7000-8000-000000000003');
+        $principal = $this->makePrincipal('01950000-0000-7000-8000-000000000099');
+        $manager = new DocumentManager($conn);
+        $created = $manager->create(
+            ctx: $ctx,
+            handle: 'seo-discard',
+            kind: NodeKind::Page,
+            locale: 'ru',
+            slug: 'seo-discard',
+            title: 'SEO Discard',
+        );
+        $docId = (string) $created['documentId'];
+
+        $seed = new SeedDocuments($conn, $principal->principalId());
+        $seed->sealed($ctx, $docId, [
+            'format' => 1,
+            'schemaVersion' => 1,
+            'slug' => 'seo-discard',
+            'seo' => ['title' => 'Initial'],
+            'slots' => [],
+        ], 'seo-discard-seed');
+
+        $rows = new DocumentRows($conn);
+        $checker = new readonly class implements AccessChecker
+        {
+            public function allowed(Principal $p, string $entityKey, string $action): bool
+            {
+                return true;
+            }
+
+            public function canOnRecord(Principal $p, string $action, object $record): bool
+            {
+                return true;
+            }
+        };
+        $seo = new SavePageSeo($rows, new ContentAuthorizer($checker));
+
+        try {
+            $seo->handle($ctx, $principal, new PageSeoPatch(
+                nodeId: $docId,
+                documentId: $docId,
+                locale: 'ru',
+                expectedVersion: 0,
+                operationKey: str_repeat('k', 129),
+                fields: ['title' => 'Too Long'],
+            ));
+            self::fail('Expected 422 for >128 byte operationKey.');
+        } catch (ContentException $e) {
+            self::assertSame('invalid_operation_key', $e->errorCode);
+            self::assertSame(422, $e->httpStatus);
+        }
+
+        $first = $seo->handle($ctx, $principal, new PageSeoPatch(
+            nodeId: $docId,
+            documentId: $docId,
+            locale: 'ru',
+            expectedVersion: 1,
+            operationKey: 'seo-op-1',
+            fields: ['title' => 'Draft Title'],
+        ));
+        self::assertSame(2, $first->version);
+
+        $key = new DocumentKey($ctx, $docId, 'ru');
+        $rows->discardDraft($ctx, $key, 2, $principal->principalId(), 'seo-discard-op', str_repeat('a', 64));
+
+        // After discard, logical version is 0 again; saving with expectedVersion=0 continues the sealed revision.
+        $afterDiscard = $seo->handle($ctx, $principal, new PageSeoPatch(
+            nodeId: $docId,
+            documentId: $docId,
+            locale: 'ru',
+            expectedVersion: 0,
+            operationKey: 'seo-op-2',
+            fields: ['title' => 'After Discard'],
+        ));
+        self::assertSame(4, $afterDiscard->version);
+        self::assertInstanceOf(PageBody::class, $afterDiscard->body);
+        self::assertSame('After Discard', $afterDiscard->body->seo['title'] ?? null);
+    }
+
     private function makeContext(string $installationId, string $siteId): ExecutionContext
     {
         $tenantId = '01950000-0000-7000-8000-000000000010';

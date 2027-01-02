@@ -40,12 +40,13 @@ final readonly class ImportRevision
         int $revision,
         array $envelope,
         string $source,
+        ?string $expectedDocumentId = null,
     ): ReferenceSet {
         $this->authorizer->assertAllowed($scope, $actor, 'seal');
 
-        return $this->rows->db()->transaction(function () use ($scope, $actor, $revision, $envelope, $source): ReferenceSet {
+        return $this->rows->db()->transaction(function () use ($scope, $actor, $revision, $envelope, $source, $expectedDocumentId): ReferenceSet {
             $nodeId = is_string($envelope['nodeId'] ?? null) ? $envelope['nodeId'] : '';
-            $node = $this->rows->lockNode($scope, $nodeId) ?? throw new ContentException('hidden', 404, "Node '{$nodeId}' not found.");
+            $node = $this->rows->lockNode($scope, $nodeId, $expectedDocumentId) ?? throw new ContentException('hidden', 404, "Node '{$nodeId}' not found.");
             $author = $this->authorizer->assertAllowed($scope, $actor, 'seal', $nodeId);
             $document = DraftDocument::fromEnvelopeArray($scope, $node['kind'], $this->rows->stored($envelope), 0);
             $key = new RevisionKey(new DocumentKey($scope, $nodeId, $document->key->locale), $revision);
@@ -66,7 +67,9 @@ final readonly class ImportRevision
                 createdAt: new DateTimeImmutable('now', new DateTimeZone('UTC')),
             ), $references);
 
-            return $references;
+            $persisted = $this->rows->readReferences($scope, [$nodeId => [$document->key->locale => $revision]]);
+
+            return $persisted[$nodeId][$document->key->locale] ?? new ReferenceSet([]);
         });
     }
 }

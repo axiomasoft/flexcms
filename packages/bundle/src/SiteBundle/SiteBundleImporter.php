@@ -27,6 +27,7 @@ use Flex\Dam\Exceptions\MediaNotFoundException;
 use Flex\Forms\FormsRepository;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Messaging\EventOutbox;
 use Flex\Foundation\Settings\CascadeSettingsStore;
 use Flex\Media\Usage\PlacementRepository;
 use Flex\Publication\Contracts\ReleaseRepository;
@@ -34,6 +35,7 @@ use Flex\Publication\Data\ExpectedHead;
 use Flex\Publication\Data\Manifest;
 use Flex\Publication\Data\RouteEntry;
 use Flex\Publication\Data\RouteMap;
+use Flex\Publication\Events\PublicationReleased;
 use Flex\Publication\Redirects\RedirectRepository;
 use Generator;
 use Illuminate\Support\Str;
@@ -66,6 +68,7 @@ final readonly class SiteBundleImporter
         private CascadeSettingsStore $settings,
         private BundleAccess $access,
         private ArchiveLimits $limits = new ArchiveLimits,
+        private ?EventOutbox $outbox = null,
     ) {}
 
     /**
@@ -476,6 +479,11 @@ final readonly class SiteBundleImporter
         }
         $jobId = $job->jobId;
         $ids = $progress->ids;
+        foreach ($documents as $doc) {
+            if (is_array($doc) && is_string($doc['handle'] ?? null) && ! $ids->has('document', $doc['handle'])) {
+                $ids->preserveHandle($doc['handle']);
+            }
+        }
         try {
             $progress->commitSection('blueprints', $this->importBlueprints($ctx, $this->rows($sections['blueprints'])));
             $progress->commitSection('media', $this->importMediaFiles($ctx, $jobId, $actor, $files, $blobPaths, $ids));
@@ -579,7 +587,9 @@ final readonly class SiteBundleImporter
         // A manifest names a document by the key its editor used: a handle or a UUID.
         $published = [];
         foreach ($sections['releases']['activeManifest']['documents'] ?? [] as $nodeId => $locales) {
-            $id = isset($documents[$nodeId]) ? $nodeId : $handles[$nodeId] ?? '';
+            $nodeIdStr = (string) $nodeId;
+            $lowerNodeId = strtolower($nodeIdStr);
+            $id = isset($documents[$lowerNodeId]) ? $lowerNodeId : ($handles[$nodeIdStr] ?? '');
             if ($id === '' || isset($published[$id])) {
                 throw new BundleException('unverified_revisions', 422, 'The published document is missing or ambiguous.');
             }
@@ -795,7 +805,14 @@ final readonly class SiteBundleImporter
 
             $newDocId = $remapper->map('document', $oldDocId);
             $kind = NodeKind::from(is_string($doc['kind'] ?? null) ? $doc['kind'] : 'page');
-            $handle = is_string($doc['handle'] ?? null) ? $remapper->remapReferenceTarget('document', $doc['handle']) : $newDocId;
+            if (is_string($doc['handle'] ?? null) && $remapper->has('document', $doc['handle'])) {
+                $handle = $remapper->remapReferenceTarget('document', $doc['handle']);
+            } elseif (is_string($doc['handle'] ?? null)) {
+                $remapper->preserveHandle($doc['handle']);
+                $handle = $doc['handle'];
+            } else {
+                $handle = $newDocId;
+            }
             $parentId = is_string($doc['parentId'] ?? null) ? $remapper->remapReferenceTarget('document', $doc['parentId']) : null;
             $blueprintKey = is_string($doc['blueprintKey'] ?? null) ? $doc['blueprintKey'] : null;
             $sortOrder = is_int($doc['sortOrder'] ?? null) ? $doc['sortOrder'] : 0;
@@ -891,6 +908,7 @@ final readonly class SiteBundleImporter
                 $oldRevNo,
                 ['locale' => $locale] + $remappedDoc,
                 is_string($rev['source'] ?? null) ? $rev['source'] : 'site_bundle_v2',
+                $newDocId,
             );
 
             // Verify exact cms_references multiset parity against remapped source references!
@@ -901,9 +919,13 @@ final readonly class SiteBundleImporter
                 if (! is_array($entry) || ! is_string($entry['kind'] ?? null) || ! is_string($entry['target'] ?? null)) {
                     continue;
                 }
+                $location = is_array($entry['location'] ?? null) ? $this->stringKeyMap($entry['location']) : [];
+                if (is_string($location['section'] ?? null) && $location['section'] !== '') {
+                    $location['section'] = $remapper->remapReferenceTarget('document', $location['section']);
+                }
                 $expectedEntries[] = new ReferenceEntry(
                     sourceKey: $newSourceKey,
-                    location: is_array($entry['location'] ?? null) ? $this->stringKeyMap($entry['location']) : [],
+                    location: $location,
                     fieldId: is_string($entry['fieldId'] ?? null) ? $entry['fieldId'] : '',
                     kind: $entry['kind'],
                     target: $remapper->remapReferenceTarget($entry['kind'], $entry['target']),
@@ -1111,12 +1133,27 @@ final readonly class SiteBundleImporter
             $routeEntries,
         )));
 
+        $domainAliases = is_array($activeRaw['domainAliases'] ?? null)
+            ? array_values(array_filter($activeRaw['domainAliases'], 'is_string'))
+            : [];
+        $reservedSubtrees = is_array($activeRaw['reservedSubtrees'] ?? null)
+            ? array_values(array_filter($activeRaw['reservedSubtrees'], 'is_string'))
+            : [];
+        $supportedLocales = is_array($activeRaw['supportedLocales'] ?? null) && $activeRaw['supportedLocales'] !== []
+            ? array_values(array_filter($activeRaw['supportedLocales'], 'is_string'))
+            : ['ru', 'en'];
+        /** @var array<string, array<string, mixed>> $lockedValues */
+        $lockedValues = is_array($activeRaw['lockedValues'] ?? null) ? $this->stringKeyMap($activeRaw['lockedValues']) : [];
+        /** @var array<string, array<string, mixed>> $themeDefaults */
+        $themeDefaults = is_array($activeRaw['themeDefaults'] ?? null) ? $this->stringKeyMap($activeRaw['themeDefaults']) : [];
+        $assets = is_array($activeRaw['assets'] ?? null) ? $this->stringKeyMap($activeRaw['assets']) : [];
+
         $routeMap = new RouteMap(
             entries: $routeEntries,
             externalPathToLocale: $externalPathToLocale,
             canonicalDomain: $canonicalDomain,
-            domainAliases: [],
-            reservedSubtrees: [],
+            domainAliases: $domainAliases,
+            reservedSubtrees: $reservedSubtrees,
             sitemap: $sitemap,
             routesHash: $routesHash,
         );
@@ -1132,7 +1169,13 @@ final readonly class SiteBundleImporter
             documents: $docMap,
             routes: $routeEntries,
             placements: [],
+            assets: $assets,
+            lockedValues: $lockedValues,
+            themeDefaults: $themeDefaults,
+            reservedSubtrees: $reservedSubtrees,
+            domainAliases: $domainAliases,
             canonicalDomain: $canonicalDomain,
+            supportedLocales: $supportedLocales,
         );
 
         $conn = $this->releases->db();
@@ -1158,6 +1201,16 @@ final readonly class SiteBundleImporter
 
             if (! $this->releases->advance($ctx, new ExpectedHead(null), $manifest)) {
                 throw new BundleException('release_head_cas_failed', 409, 'Failed to advance pub_release_heads for imported bundle.');
+            }
+            if ($this->outbox instanceof EventOutbox) {
+                $this->outbox->publish(
+                    $conn,
+                    $ctx,
+                    new PublicationReleased(null, $manifest->releaseNo, $manifest->manifestHash, $ctx->restoreEpoch),
+                    eventId: $eventId,
+                    stream: "pub:{$ctx->scope->scopeId}",
+                    revision: $manifest->releaseNo,
+                );
             }
         });
 

@@ -19,6 +19,14 @@ final class IdRemapper
     /** @var array<string, array<string, true>> namespace => newUuidV7 => true */
     private array $issued = [];
 
+    /** @var array<string, true> UUID-shaped handles that are NOT document IDs */
+    private array $preservedHandles = [];
+
+    public function preserveHandle(string $handle): void
+    {
+        $this->preservedHandles[$handle] = true;
+    }
+
     public function map(string $namespace, string $oldId): string
     {
         $key = strtolower($oldId);
@@ -107,6 +115,10 @@ final class IdRemapper
             return $this->lookup('file', $target) ?? throw new BundleException('missing_remapped_file', 422, 'Missing imported file.');
         }
         if (in_array($kind, ['node', 'document', 'page', 'section'], true)) {
+            if (isset($this->preservedHandles[$target])) {
+                return $target;
+            }
+
             // A handle keeps its meaning on the empty target site. Only identifiers change.
             return ! Str::isUuid($target) ? $target : $this->lookup('document', $target) ?? throw new BundleException('invalid_id_map', 422, 'Missing imported document.');
         }
@@ -149,17 +161,35 @@ final class IdRemapper
             $remapped['slots'] = $this->remapSlots($remapped['slots']);
         }
         if (isset($remapped['items']) && is_array($remapped['items'])) {
-            $items = [];
-            foreach ($remapped['items'] as $item) {
-                if (is_array($item) && isset($item['targetNodeId']) && is_string($item['targetNodeId'])) {
-                    $item['targetNodeId'] = $this->remapReferenceTarget('document', $item['targetNodeId']);
-                }
-                $items[] = $item;
-            }
-            $remapped['items'] = $items;
+            $remapped['items'] = $this->remapMenuItems($remapped['items']);
         }
 
         return $remapped;
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $items
+     * @return list<mixed>
+     */
+    private function remapMenuItems(array $items): array
+    {
+        $out = [];
+        foreach (array_values($items) as $item) {
+            if (is_array($item)) {
+                if (isset($item['nodeId']) && is_string($item['nodeId'])) {
+                    $item['nodeId'] = $this->remapReferenceTarget('document', $item['nodeId']);
+                }
+                if (isset($item['targetNodeId']) && is_string($item['targetNodeId'])) {
+                    $item['targetNodeId'] = $this->remapReferenceTarget('document', $item['targetNodeId']);
+                }
+                if (isset($item['children']) && is_array($item['children'])) {
+                    $item['children'] = $this->remapMenuItems($item['children']);
+                }
+            }
+            $out[] = $item;
+        }
+
+        return $out;
     }
 
     /**

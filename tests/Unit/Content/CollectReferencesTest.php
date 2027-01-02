@@ -118,6 +118,29 @@ final class CollectReferencesTest extends TestCase
         self::assertCount(2, $menuRefs->entries);
         self::assertSame('home', $menuRefs->entries[0]->target);
         self::assertSame('about', $menuRefs->entries[1]->target);
+
+        $nestedMenuDoc = new DraftDocument(1, 1, NodeKind::Menu, $menuKey, 1, null, new MenuBody([
+            new InternalLink('Products', 'products', children: [
+                new InternalLink('Pricing', 'pricing'),
+                new InternalLink('External', null, 'https://example.com'),
+            ]),
+        ]));
+        $nestedRefs = $this->collector()->handle($this->scope(), new ValidatedDocument($nestedMenuDoc, $nestedMenuDoc->canonicalHash(), []));
+        self::assertSame(
+            [['products', ['item' => 0]], ['pricing', ['item' => 0, 'children' => [0]]]],
+            array_map(static fn (ReferenceEntry $e): array => [$e->target, $e->location], $nestedRefs->entries),
+        );
+        $rawRefs = $this->collector()->collectDocumentArray([
+            'items' => [[
+                'label' => 'Products',
+                'nodeId' => 'products',
+                'children' => [['label' => 'Pricing', 'nodeId' => 'pricing']],
+            ]],
+        ], 'nav/r1');
+        self::assertSame(
+            [['products', ['item' => 0]], ['pricing', ['item' => 0, 'children' => [0]]]],
+            array_map(static fn (ReferenceEntry $e): array => [$e->target, $e->location], $rawRefs->entries),
+        );
         self::assertSame('nav/d1', $menuRefs->entries[0]->sourceKey);
     }
 

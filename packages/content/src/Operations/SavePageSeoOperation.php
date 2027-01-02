@@ -80,7 +80,7 @@ final readonly class SavePageSeoOperation
         #[Input(schema: ['type' => 'object'])] array $seo,
         #[Input(min: 0)] int $expectedVersion,
         ?string $locale = null,
-        ?string $operationKey = null,
+        #[Input('Idempotency key, 1 to 128 UTF-8 bytes.', min: 1, max: 128)] ?string $operationKey = null,
     ): array {
         $docId = $this->rows->requireDocumentId($ctx, $nodeId);
         $targetLocale = $locale ?? $ctx->locale;
